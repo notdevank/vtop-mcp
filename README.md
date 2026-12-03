@@ -19,7 +19,7 @@ $ vtop today
 └─────┴─────────────┴────────┴────────────────┴────────┘
 ```
 
-[![version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/notdevank/vtop-mcp/releases)
+[![version](https://img.shields.io/badge/version-2.2.0-blue)](https://github.com/notdevank/vtop-mcp/releases)
 [![dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-yellow)](pyproject.toml)
@@ -102,6 +102,7 @@ of them generically — label/value details, tables, and a text excerpt.
 | command | what it does |
 | --- | --- |
 | `vtop login [--browser]` | Connect (browser-assisted, or paste a cookie) |
+| `vtop serve [--port] [--allow-writes]` | Serve MCP over HTTP for browser chats |
 | `vtop status` · `logout` · `doctor` | Session state, diagnosis, write mode |
 | `vtop keep-alive [--minutes]` | Hold the session open |
 | `vtop cgpa` · `grades` | CGPA and full grade history by exam month |

@@ -21,6 +21,7 @@ from pathlib import Path
 from .console import Console, Table, escape
 
 from . import actions, browser_login
+from . import http_server
 from .keepalive import DEFAULT_INTERVAL, KeepAlive
 from . import writes
 from . import endpoints as ep
@@ -806,6 +807,44 @@ def cmd_complaint(args: argparse.Namespace) -> int:
     return 0 if result["likely_success"] else 1
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    """Serve MCP over HTTP so Claude/ChatGPT web can connect to it."""
+    from .mcp_server import INSTRUCTIONS, server as registrar
+
+    token = args.token or http_server.load_or_create_token()
+    if args.print_token:
+        console.print(token)
+        return 0
+
+    remote = http_server.McpHttpServer(
+        tools=registrar.tools,
+        token=token,
+        host=args.host,
+        port=args.port,
+        allow_writes=args.allow_writes,
+        name="vtop",
+        version=__version__,
+        instructions=INSTRUCTIONS,
+        path=args.path,
+    )
+    local_url = f"http://{args.host}:{args.port}{args.path}"
+    console.print(f"[bold]Serving MCP[/] at {local_url}")
+    console.print(f"  tools: {len(remote.served_tools)}" + ("" if args.allow_writes else "  [dim](read-only)[/]"))
+    console.print(f"  token: [dim]{token[:8]}…[/] (full token: `vtop serve --print-token`)")
+    console.print(
+        "\n[dim]Browser chats need a public HTTPS URL on port 443 — expose this with:\n"
+        f"  cloudflared tunnel --url http://127.0.0.1:{args.port}\n"
+        "then paste https://<that-host>/mcp into the client's custom-connector box.[/]"
+    )
+    try:
+        remote.serve_forever()
+    except KeyboardInterrupt:
+        console.print("\n[dim]stopped[/]")
+    finally:
+        remote.shutdown()
+    return 0
+
+
 def cmd_screens(args: argparse.Namespace) -> int:
     items = menu.MENU
     if args.group:
@@ -1322,6 +1361,15 @@ def build_parser() -> argparse.ArgumentParser:
     exams.add_argument("--semester", help="semester id or label (default: newest)")
     exams.add_argument("--json", action="store_true")
     exams.set_defaults(func=cmd_exams)
+
+    serve = sub.add_parser("serve", help="serve MCP over HTTP for browser chats")
+    serve.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=http_server.DEFAULT_PORT)
+    serve.add_argument("--path", default="/mcp", help="endpoint path (default /mcp)")
+    serve.add_argument("--token", help="bearer token (default: generated and stored once)")
+    serve.add_argument("--print-token", action="store_true", help="print the stored token and exit")
+    serve.add_argument("--allow-writes", action="store_true", help="expose the write tools too")
+    serve.set_defaults(func=cmd_serve)
 
     keep_alive = sub.add_parser(
         "keep-alive", help="hold the session open with a periodic request"
