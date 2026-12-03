@@ -13,6 +13,10 @@ vtop courses    current-semester courses + attendance
 vtop cgpa       CGPA and credits
 vtop today      today's classes, with times and rooms
 vtop exams      exam dates, sessions, venues and seat numbers
+vtop marks      every assessment: max, weightage, scored, weighted
+vtop grades     grade history by exam month, with CGPA
+vtop profile    your details as label/value rows
+vtop fees       receipts and total paid
 vtop week       the whole weekly timetable
 vtop events     scheduled events, with dates and organizers
 vtop capture    dump raw HTML so parsers can be written/revised
@@ -94,6 +98,10 @@ $ vtop status
 | `vtop week [--semester] [--json]` | Weekly grid as real class times |
 | `vtop today [--day MON…SAT] [--json]` | One day's classes |
 | `vtop exams [--semester] [--json]` | Exam schedule: type, date, session, venue, seat |
+| `vtop marks [--semester] [--course] [--detail] [--json]` | Per-assessment marks with weightage |
+| `vtop grades [--json]` | Every graded course by exam month, CGPA and credits |
+| `vtop profile [--json]` | Profile as label/value rows |
+| `vtop fees [--json]` | Receipts, total paid, payment breakdown |
 | `vtop attendance [--semester] [--json]` | Attended/total per course, %, debar status |
 | `vtop cgpa [--json]` | CGPA, earned credits, credits required |
 | `vtop assignments [--json]` | Upcoming digital assignments |
@@ -109,9 +117,9 @@ The same client is exposed over stdio for an agent:
 .venv/bin/python -m vtop_mcp.mcp_server
 ```
 
-Thirteen read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
-`semesters`, `timetable`, `classes_today`, `week`, `exams`, `assignments`,
-`events`, `feedback`, `proctor_message`.
+Seventeen read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
+`semesters`, `timetable`, `classes_today`, `week`, `exams`, `marks`, `grades`,
+`profile`, `fees`, `assignments`, `events`, `feedback`, `proctor_message`.
 
 Expected failures (expired session, changed markup) come back as `ToolError`,
 whose text the model actually reads — the SDK deliberately replaces arbitrary
@@ -155,10 +163,29 @@ Two invariants worth keeping:
 
 Working and verified against a live account: login, status, doctor, capture,
 fetch, cgpa, courses, semesters, timetable, week, today, attendance, exams,
-assignments, events, feedback, proctor — and all of it over MCP too.
+marks, grades, profile, fees, assignments, events, feedback, proctor — and all
+of it over MCP too.
 
-Not yet: **marks/CAT** and grade history. See the note below on where they are
-not, which is half the work.
+### The portal's own menu is the feature map
+
+`/vtop/content` contains all 116 menu items with their routes in `data-url`
+attributes, grouped into Academics (32), Examinations (22), Services (27),
+Events (11), Hostels (10), Finance (7), SAP/IR (4), Feedback (2), Admissions (1).
+That is the authoritative list of what VTOP can do; extracting it is how the
+remaining features were found, and it is worth re-extracting after an upgrade:
+
+```python
+doc = lxml.html.fromstring(shell_html)
+doc.xpath("//a[@data-url]/@data-url")   # every page route
+```
+
+### Where marks were
+
+`examinations/StudentMarkView` is the page; it posts to
+`examinations/doStudentMarkView` with `semesterSubId`. Every earlier guess
+(doGetMarks, get/marks, CoursePageConsolidated) was a 404 or a different page.
+Marks are only published for finished terms, so the current term returns the
+search form — `vtop marks` says so instead of failing.
 
 ### "Nothing published" looks exactly like "wrong request"
 
@@ -169,20 +196,13 @@ returns, so the parser treats a table-less answer as an empty schedule and the
 CLI prints the past-semester hint. That distinction cost a round of probing:
 the protocol was right all along, the term simply had no exams yet.
 
-### Where marks are not
+### Deliberately out of scope
 
-Ruled out by capture, for whoever picks this up next (each returns 404 or an
-unrelated page):
-
-- `/vtop/examinations/doGetMarks`, `/vtop/get/marks`
-- `/vtop/processViewStudentCourseDetail`, `/vtop/academics/processViewStudentCourseDetail`
-- `/vtop/academics/common/CoursePageConsolidated` — a course *info* page: 30 KB,
-  zero occurrences of CAT/Quiz/Weightage
-
-`/vtop/academics/common/StudentCoursePage` holds a four-step cascade
-(semester → course → slot → faculty, via `getCourseForCoursePage` and friends),
-but its endpoint is a course selector, not a marks table. The marks request
-needs one DevTools capture to pin down.
+Roughly 60 of the 116 menu items are **actions**, not views: course
+registration, leave requests, payments, room booking, arrear registration,
+password changes, transcript requests. This project stays read-only — an
+agent-side bridge that can mutate an academic record is a footgun, and these
+flows all have confirmation steps that a scripted POST would skip.
 
 ### Academic pages hide their data behind a `process*` route
 

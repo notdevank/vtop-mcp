@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!--
+  Author: Prabakaran Ramu
+  Date  : 23/08/2017
+-->
+<html>
+<head>
+	<link rel="stylesheet" type="text/css" href="assets/css/datatables.min.css" />
+	<script src="assets/js/datatables.min.js"></script>
+</head>
+<body>
+<div id="main-section">
+	<!-- Main content -->
+	<div class="container-fluid">
+		<div class="row">
+			<div class="col-12 WhiteBackground">
+				<div class="card mx-2 primaryFontStyle">
+					<div class="card-header primaryBorderTop">
+						<strong class="fw-bold h3">Marks View</strong>
+					</div>
+					<div class="card-body">
+						<form role="form" id="studentMarkView" name="studentMarkView" method="post" autocomplete="off">
+							<input type="hidden" name="authorizedID" id="authorizedID" value="21BCE0000" />
+							<input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6" />
+							<!-- th:object="${examSchedule}"> -->
+							<div class="col-md-12" style="margin-top: 20px; margin-left: 2px;">
+								<div class="row p-2">
+									<div class="col-md-4" style="padding-right: 10px;">
+										<label for="acadYear" class="form-label fw-bold" style="float: right;  margin-right: 15px;">Select Semester</label>
+									</div>
+										<div class="col-md-7">
+											<select class="form-select" name="semesterSubId" id="semesterSubId" onchange="doViewExamMark();" style="margin-left: 100px; width: 500px;">
+												<option value="" selected="selected">-- Choose Semester --</option>
+												<option value="VL20262705">Winter Semester 2026-27</option>
+												<option value="VL20262701">Fall Semester 2026-27</option>
+												<option value="VL20252607">Summer Semester 2025-26</option>
+												<option value="VL20252605">Winter Semester 2025-26</option>
+												<option value="VL20252601">Fall Semester 2025-26</option>
+												<option value="VL20242507">Summer Semester 2024-25</option>
+												<option value="VL20242505">Winter Semester 2024-25</option>
+												<option value="VL20242501">Fall Semester 2024-25</option>
+												<option value="VL20232407">Summer Semester 2023-24</option>
+												<option value="VL20232406">Tri Semester III &amp; VI 2023-24</option>
+												<option value="VL20232405">Winter Semester 2023-24</option>
+												<option value="VL20232403">Tri Semester II &amp; V 2023-24</option>
+												<option value="VL20232402">Tri Semester I &amp; IV 2023-24</option>
+												<option value="VL20222307">Summer Semester 2022-23</option>
+												<option value="VL20232401">Fall Semester 2023-24</option>
+												<option value="VL20222306">Tri Semester III &amp; VI 2022-23</option>
+												<option value="VL20222305">Winter Semester 2022-23</option>
+												<option value="VL20222303">Tri Semester II &amp; V 2022-23</option>
+												<option value="VL20222302">Tri Semester I &amp; IV 2022-23</option>
+												<option value="VL20222301">Fall Semester 2022-23</option>
+												<option value="VL20212207">Summer Semester Special 2021-22</option>
+												<option value="VL20212206">Tri Semester III &amp; VI 2021-22</option>
+												<option value="VL20212205">Winter Semester 2021-22</option>
+												<option value="VL20212203">Tri Semester II &amp; V 2021-22</option>
+												<option value="VL20212201">Fall Semester 2021-22</option>
+												<option value="VL20212202">Tri Semester I &amp; IV 2021-22</option>
+												<option value="VL20202107">Summer Semester Special 2020-21</option>
+												<option value="VL20202106">Tri Semester III and VI 2020-21</option>
+												<option value="VL20202105">Winter Semester 2020-21</option>
+												<option value="VL20202104">Inter Session Semester 2020-21</option>
+												<option value="VL20202110">Winter Inter Semester 2020-21</option>
+												<option value="VL20202103">Tri Semester II &amp; V 2020-21</option>
+												<option value="VL20202102">Tri Semester I &amp; IV 2020-21</option>
+												<option value="VL20202101">Fall Semester 2020-21</option>
+												<option value="VL2019207">Summer Semester Special 2019-20</option>
+												<option value="VL2019208">Summer Semester I 2019-20</option>
+												<option value="VL2019206">Tri Semester III &amp; VI 2019-20</option>
+												<option value="VL2019205">Winter Semester 2019-20</option>
+												<option value="VL2019204">Inter Session Semester 2019-20</option>
+												<option value="VL2019203">Tri Semester II &amp; V 2019-20</option>
+												<option value="VL2019202">Tri Semester I &amp; IV 2019-20</option>
+												<option value="VL2019201">Fall Semester 2019-20</option>
+												<option value="VL2018199">Summer Semester II 2018-19</option>
+												<option value="VL2018197">Summer Semester Special 2018-19</option>
+												<option value="VL2018198">Summer Semester I 2018-19</option>
+												<option value="VL2018196">Tri Semester III &amp; VI 2018-19</option>
+												<option value="VL2018195">Winter Semester 2018-19</option>
+												<option value="VL2018194">Inter Session Semester 2018-19</option>
+												<option value="VL2018193">Tri Semester II &amp; V 2018-19</option>
+												<option value="VL2018191">Fall Semester 2018-19</option>
+												<option value="VL2018192">Tri Semester I &amp; IV 2018-19</option>
+												<option value="VL2017189">Summer Semester II 2017-18</option>
+												<option value="VL2017188">Summer Semester I 2017-18</option>
+												<option value="VL2017186">Tri Semester III and VI 2017-18</option>
+												<option value="VL2017185">Winter Semester 2017-18</option>
+												<option value="VL2017184">Inter Session Semester 2017-18</option>
+												<option value="VL2017183">Tri Semester II &amp; V 2017-18</option>
+												<option value="VL2017182">Tri Semester I &amp; IV 2017-18</option>
+												<option value="VL2017181">Fall Semester 2017-18</option>
+											</select>
+										</div>
+									</div>
+								<br/>
+
+								<div class="form-group col-sm-12"></div>
+								<div style="text-align: center;">
+								<span class="col-sm-12 col-md-12"
+									  style="font-size: 20px; color: green;"></span> <span
+									class="col-sm-12 col-md-12"
+									style="font-size: 20px; color: red;"></span>
+								</div>
+								
+							</div>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<noscript>
+		<h2 class="text-red">Enable JavaScript to Access VTOP</h2>
+	</noscript>
+	<!-- Custom Scripts for VTOP Pages-->
+
+	<script>
+		/*<![CDATA[*/
+
+
+        function doViewExamMark()
+        {
+              blockGUI();
+               new ConfirmBox().withParameters(
+                        {
+                            submitTo : {url : "examinations/doStudentMarkView", dataform: 'studentMarkView'},
+                            updateResponseTo : 'main-section',
+                                 onSuccess: function (response) {
+                                        unblockGUI();
+                                    },
+                                    onError: function (errText) {
+                                        unblockGUI();
+                                    },
+                        }).call();
+        }
+        /*]]>*/
+	</script>
+
+	<!-- /.content-wrapper
+		<footer class="main-footer" th:include="layouts/footer::footer"></footer>-->
+</div>
+</body>
+</html>

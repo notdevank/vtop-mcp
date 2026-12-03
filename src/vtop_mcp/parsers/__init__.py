@@ -16,8 +16,12 @@ from .courses import (
     under_threshold,
 )
 from .events import parse_events
+from .fees import parse_fees_intimation, parse_receipts
+from .grades import parse_grade_history
 from .exams import parse_exam_schedule
+from .marks import has_marks, parse_marks, summarise
 from .feedbacks import parse_feedbacks
+from .profile import parse_key_values, parse_profile
 from .semesters import match_semester, parse_semesters, resolve_semester
 from .timetable import parse_timetable
 from .week import for_day, parse_week
@@ -29,6 +33,14 @@ __all__ = [
     "parse_assignments",
     "parse_events",
     "parse_exam_schedule",
+    "parse_marks",
+    "has_marks",
+    "summarise",
+    "parse_grade_history",
+    "parse_profile",
+    "parse_key_values",
+    "parse_receipts",
+    "parse_fees_intimation",
     "parse_feedbacks",
     "overall_attendance",
     "under_threshold",

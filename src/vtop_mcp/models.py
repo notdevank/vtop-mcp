@@ -153,6 +153,99 @@ class Event:
 
 
 @dataclass(slots=True)
+class MarkItem:
+    title: str
+    max_mark: float | None = None
+    weightage_percent: float | None = None
+    status: str = ""
+    scored: float | None = None
+    weightage_mark: float | None = None
+    remark: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class CourseMarks:
+    code: str
+    title: str
+    class_nbr: str = ""
+    course_type: str = ""
+    course_system: str = ""
+    faculty: str = ""
+    slot: str = ""
+    marks: list[MarkItem] = field(default_factory=list)
+
+    @property
+    def total_weightage_mark(self) -> float:
+        return sum(mark.weightage_mark or 0.0 for mark in self.marks)
+
+    @property
+    def total_weightage_percent(self) -> float:
+        return sum(mark.weightage_percent or 0.0 for mark in self.marks)
+
+    def to_dict(self) -> dict:
+        payload = asdict(self)
+        payload["total_weightage_mark"] = self.total_weightage_mark
+        payload["total_weightage_percent"] = self.total_weightage_percent
+        payload["marks"] = [mark.to_dict() for mark in self.marks]
+        return payload
+
+
+@dataclass(slots=True)
+class CourseGrade:
+    code: str
+    title: str
+    course_type: str = ""
+    credits: float | None = None
+    grade: str = ""
+    exam_month: str = ""
+    declared: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class GradeHistory:
+    student: dict = field(default_factory=dict)
+    cgpa: float | None = None
+    summary: dict = field(default_factory=dict)
+    courses: list[CourseGrade] = field(default_factory=list)
+
+    @property
+    def credits_earned(self) -> float:
+        """VTOP's own figure when the summary table is present, else a tally."""
+        reported = self.summary.get("credits_earned")
+        if reported is not None:
+            return float(reported)
+        return sum(
+            course.credits or 0.0
+            for course in self.courses
+            if course.grade not in {"", "-", "N", "W"}
+        )
+
+    def by_exam_month(self) -> dict[str, list[CourseGrade]]:
+        grouped: dict[str, list[CourseGrade]] = {}
+        for course in self.courses:
+            grouped.setdefault(course.exam_month or "unknown", []).append(course)
+        return grouped
+
+    def to_dict(self) -> dict:
+        return {
+            "student": self.student,
+            "cgpa": self.cgpa,
+            "summary": self.summary,
+            "credits_earned": self.credits_earned,
+            "semesters": {
+                month: [course.to_dict() for course in courses]
+                for month, courses in self.by_exam_month().items()
+            },
+        }
+
+
+@dataclass(slots=True)
 class ExamEntry:
     exam_type: str
     class_group: str = ""

@@ -35,6 +35,13 @@ from .parsers import (
     parse_feedbacks,
     parse_semesters,
     for_day,
+    has_marks,
+    parse_grade_history,
+    parse_key_values,
+    parse_marks,
+    parse_receipts,
+    parse_fees_intimation,
+    parse_profile,
     parse_timetable,
     parse_week,
     resolve_semester,
@@ -574,6 +581,178 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_marks(args: argparse.Namespace) -> int:
+    try:
+        chosen, _ = _choose_semester(args, ep.MARKS_PAGE)
+        if chosen is None:
+            error_console.print("[red]VTOP listed no semesters to choose from.[/]")
+            return 1
+        body = _fetch_body(args, ep.MARKS, semesterSubId=chosen.id)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    if not has_marks(body):
+        console.print(
+            f"[dim]No marks published for {chosen.label} yet.[/]\n"
+            "  [dim]Try a finished semester: `vtop marks --semester VL20262701`[/]"
+        )
+        return 0
+
+    try:
+        courses = parse_marks(body)
+    except VtopError as error:
+        return _die(error)
+
+    if args.course:
+        courses = [course for course in courses if course.code.lower() == args.course.lower()]
+        if not courses:
+            error_console.print(f"[red]No course matching {args.course!r} in this semester.[/]")
+            return 2
+
+    if args.json:
+        json.dump([course.to_dict() for course in courses], sys.stdout, indent=2)
+        print()
+        return 0
+
+    if args.detail:
+        for course in courses:
+            console.print(f"\n[bold]{course.code}[/] {course.title} [dim]· {course.faculty}[/]")
+            table = Table(header_style="bold", box=None, padding=(0, 2))
+            table.add_column("assessment", overflow="fold")
+            table.add_column("max", justify="right")
+            table.add_column("weight %", justify="right")
+            table.add_column("scored", justify="right")
+            table.add_column("weighted", justify="right")
+            table.add_column("status", style="dim")
+            for mark in course.marks:
+                table.add_row(
+                    mark.title,
+                    f"{mark.max_mark:g}" if mark.max_mark is not None else "—",
+                    f"{mark.weightage_percent:g}" if mark.weightage_percent is not None else "—",
+                    f"{mark.scored:g}" if mark.scored is not None else "—",
+                    f"{mark.weightage_mark:g}" if mark.weightage_mark is not None else "—",
+                    mark.status,
+                )
+            console.print(table)
+            console.print(
+                f"  [bold]{course.total_weightage_mark:g}[/] / {course.total_weightage_percent:g} weighted"
+            )
+        return 0
+
+    table = Table(title=f"Marks · {chosen.label}", header_style="bold")
+    table.add_column("code")
+    table.add_column("course", overflow="fold")
+    table.add_column("assessments", justify="right")
+    table.add_column("weighted", justify="right")
+    table.add_column("faculty", style="dim", overflow="fold")
+    for course in courses:
+        table.add_row(
+            course.code,
+            course.title,
+            str(len(course.marks)),
+            f"{course.total_weightage_mark:g}/{course.total_weightage_percent:g}",
+            course.faculty,
+        )
+    console.print(table)
+    console.print("  [dim]`vtop marks --detail` shows every assessment[/]")
+    return 0
+
+
+def cmd_grades(args: argparse.Namespace) -> int:
+    try:
+        history = parse_grade_history(_fetch_body(args, ep.GRADE_HISTORY))
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump(history.to_dict(), sys.stdout, indent=2)
+        print()
+        return 0
+
+    name = history.student.get("Name", "")
+    programme = history.student.get("Programme and Branch", "")
+    console.print(
+        f"[bold]{name}[/] [dim]· {programme}[/]\n"
+        f"  CGPA [bold]{history.cgpa if history.cgpa is not None else '—'}[/] · "
+        f"credits {history.summary.get('credits_earned', history.credits_earned):g}"
+        f"/{history.summary.get('credits_registered', 0):g} registered"
+    )
+    for month, courses in history.by_exam_month().items():
+        table = Table(title=f"{month}", header_style="bold")
+        table.add_column("code")
+        table.add_column("course", overflow="fold")
+        table.add_column("type", style="dim")
+        table.add_column("cr", justify="right")
+        table.add_column("grade", justify="center")
+        for course in courses:
+            grade_style = {"S": "bold green", "A": "green", "B": "cyan", "C": "yellow", "D": "yellow", "E": "red", "F": "bold red"}.get(course.grade, "dim")
+            table.add_row(
+                course.code,
+                course.title,
+                course.course_type,
+                f"{course.credits:g}" if course.credits else "—",
+                f"[{grade_style}]{course.grade or '—'}[/]",
+            )
+        console.print(table)
+    return 0
+
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    try:
+        details = parse_key_values(_fetch_body(args, ep.PROFILE))
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(details, sys.stdout, indent=2)
+        print()
+        return 0
+    table = Table(show_header=False, box=None, padding=(0, 2))
+    table.add_column(style="dim", overflow="fold")
+    table.add_column(overflow="fold")
+    for key, value in details.items():
+        table.add_row(key, value)
+    console.print(table)
+    return 0
+
+
+def cmd_fees(args: argparse.Namespace) -> int:
+    try:
+        receipts = parse_receipts(_fetch_body(args, ep.FEES_RECEIPTS))
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(receipts, sys.stdout, indent=2)
+        print()
+        return 0
+
+    console.print(f"[bold]Paid to date[/] ₹{receipts['total_paid']:,.2f} across {len(receipts['receipts'])} receipts")
+    table = Table(header_style="bold")
+    table.add_column("date")
+    table.add_column("invoice")
+    table.add_column("receipt")
+    table.add_column("amount", justify="right")
+    for row in sorted(receipts["receipts"], key=lambda item: item.get("date") or ""):
+        amount = row.get("amount")
+        table.add_row(
+            row.get("date", ""),
+            row.get("invoice", ""),
+            row.get("receipt", ""),
+            f"₹{amount:,.2f}" if amount is not None else "—",
+        )
+    console.print(table)
+    if receipts["breakdown"]:
+        console.print("  [dim]payment breakdown[/]")
+        for row in receipts["breakdown"]:
+            console.print(
+                f"    {row.get('invoice','')} → {row.get('beneficiary','')} "
+                f"₹{row.get('total') or 0:,.2f} (charges ₹{row.get('charges') or 0:,.2f})"
+            )
+    return 0
+
+
 def cmd_exams(args: argparse.Namespace) -> int:
     try:
         chosen, _ = _choose_semester(args, ep.EXAM_SCHEDULE)
@@ -773,6 +952,25 @@ def build_parser() -> argparse.ArgumentParser:
     exams.add_argument("--semester", help="semester id or label (default: newest)")
     exams.add_argument("--json", action="store_true")
     exams.set_defaults(func=cmd_exams)
+
+    marks = sub.add_parser("marks", help="per-assessment marks for a semester")
+    marks.add_argument("--semester", help="semester id or label (default: newest)")
+    marks.add_argument("--course", help="only this course code")
+    marks.add_argument("--detail", action="store_true", help="show every assessment")
+    marks.add_argument("--json", action="store_true")
+    marks.set_defaults(func=cmd_marks)
+
+    grades = sub.add_parser("grades", help="grade history by exam month, with CGPA")
+    grades.add_argument("--json", action="store_true")
+    grades.set_defaults(func=cmd_grades)
+
+    profile = sub.add_parser("profile", help="profile details as label/value rows")
+    profile.add_argument("--json", action="store_true")
+    profile.set_defaults(func=cmd_profile)
+
+    fees = sub.add_parser("fees", help="fee receipts and total paid")
+    fees.add_argument("--json", action="store_true")
+    fees.set_defaults(func=cmd_fees)
 
     week = sub.add_parser("week", help="every class in the week, with times")
     week.add_argument("--semester", help="semester id or label (default: newest)")

@@ -116,6 +116,64 @@ EXAM_SCHEDULE = Endpoint(
     params=("semesterSubId",),
 )
 
+# --- examinations & records ------------------------------------------------
+MARKS_PAGE = Endpoint(
+    name="marks_page",
+    path="/vtop/examinations/StudentMarkView",
+    kind="page",
+    description="Marks form; carries the semester options.",
+    params=("semesterSubId",),
+)
+MARKS = Endpoint(
+    name="marks",
+    path="/vtop/examinations/doStudentMarkView",
+    kind="fragment",
+    description="Per-course assessment marks with weightage, for one semester.",
+    params=("semesterSubId",),
+)
+GRADE_HISTORY = Endpoint(
+    name="grade_history",
+    path="/vtop/examinations/examGradeView/StudentGradeHistory",
+    kind="page",
+    description="Every course ever taken, with grade and exam month.",
+)
+PROFILE = Endpoint(
+    name="profile",
+    path="/vtop/studentsRecord/StudentProfileAllView",
+    kind="page",
+    description="Student profile as label/value rows.",
+)
+PROCTOR_DETAILS = Endpoint(
+    name="proctor_details",
+    path="/vtop/proctor/viewProctorDetails",
+    kind="page",
+    description="Assigned proctor: id, name, designation, contact.",
+)
+FEES_RECEIPTS = Endpoint(
+    name="fees_receipts",
+    path="/vtop/finance/getStudentReceipts",
+    kind="page",
+    description="Fee receipts/challans and the payment breakdown.",
+)
+FEES_INTIMATION = Endpoint(
+    name="fees_intimation",
+    path="/vtop/finance/getStudentFeesIntimation",
+    kind="page",
+    description="Fee intimation letter entries per term.",
+)
+CLASS_MESSAGES = Endpoint(
+    name="class_messages",
+    path="/vtop/academics/common/StudentClassMessage",
+    kind="page",
+    description="Class messages from faculty.",
+)
+CALENDAR = Endpoint(
+    name="calendar",
+    path="/vtop/academics/common/CalendarPreview",
+    kind="page",
+    description="Academic calendar: events, holidays, instruction days.",
+)
+
 ENDPOINTS: dict[str, Endpoint] = {
     endpoint.name: endpoint
     for endpoint in (
@@ -132,6 +190,15 @@ ENDPOINTS: dict[str, Endpoint] = {
         ATTENDANCE_PAGE,
         ATTENDANCE_DETAIL,
         EXAM_SCHEDULE,
+        MARKS_PAGE,
+        MARKS,
+        GRADE_HISTORY,
+        PROFILE,
+        PROCTOR_DETAILS,
+        FEES_RECEIPTS,
+        FEES_INTIMATION,
+        CLASS_MESSAGES,
+        CALENDAR,
     )
 }
 

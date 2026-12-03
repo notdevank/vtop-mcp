@@ -154,6 +154,21 @@ def data_table(root: lxml_html.HtmlElement, *needles: str) -> Table | None:
     return None
 
 
+def with_header(table: "Table") -> tuple[list[str], list[list[str]]]:
+    """Split a table into ``(header, body)`` whichever way the header was found.
+
+    ``parse_tables`` lifts a header only when the row looks like one; tables
+    whose header is a plain ``<td>`` row keep it as the first body row. Every
+    caller needs the same normalisation, and getting it wrong silently builds a
+    column map out of a data row.
+    """
+    if table.headers:
+        return table.headers, list(table.rows)
+    if table.rows:
+        return list(table.rows[0]), list(table.rows[1:])
+    return [], []
+
+
 def list_items(root: lxml_html.HtmlElement, class_hint: str = "list-group-item") -> list[str]:
     """Text of list items, preferring ones carrying ``class_hint``."""
     nodes = root.xpath(f"//li[contains(@class, '{class_hint}')]")

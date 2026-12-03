@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+<head>
+		
+			<link rel="stylesheet" href="assets/css/datatables.min.css" />
+			<script type="text/javascript" src="assets/js/datatables.min.js"></script> 	
+	    
+</head>
+<body>
+	<section class="content">
+		<div id="main-section">
+
+			<div class="container-fluid">
+				<div class="row">
+					<div class="col-12 WhiteBackground">
+						<div class="card mt-5 mb-5 primaryFontStyle">
+							<div class="card-header primaryBorderTop">
+								<strong class="fw-bold h3"> Receipts / Challan</strong>
+							</div>
+							<div class="card-body ">
+
+								<form id="ReceiptForm" class="form-horizontal"
+									autocomplete="off">
+									<input type="hidden" name="_csrf"
+										value="903e5452-5229-42bb-b0dd-9217d1f12bc6" /> <input type="hidden"
+										name="authorizedID" id="authorizedID"
+										value="21BCE0000" />
+									<input type="hidden" id="applno" name="applno" value="2024393815" />
+									<input type="hidden" id="regno" name="regno" value="21BCE0000" />
+
+									<div class="box-footer">
+										<div class="col-md-6 col-md-offset-3"></div>
+										<h3 align="center"><u>Receipts</u></h3>
+										<table class="table table-bordered"
+											   style="background-color: white;"
+											   id="dataTable">
+
+											<thead>
+											<tr align="center" class="table-info">
+												<th><b>Invoice Number</b></th>
+												<th><b>Receipt Number</b></th>
+												<th><b>Date</b></th>
+												<th><b>Amount</b></th>
+												<th><b>Campus Code</b></th>
+												<th><b>View</b></th>
+											</tr>
+											</thead>
+
+											<tbody>
+											<tr align="center">
+												<td>VL2600606975</td>
+												<td>266660</td>
+												<td>06-AUG-2026</td>
+												<td>8000.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2600606975&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2600558732</td>
+												<td>249093</td>
+												<td>10-JUL-2026</td>
+												<td>156300.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2600558732&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2600280379</td>
+												<td>183674</td>
+												<td>12-JUN-2026</td>
+												<td>195000.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2600280379&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2500496840</td>
+												<td>215670</td>
+												<td>29-JUN-2025</td>
+												<td>196800.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2500496840&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2500333762</td>
+												<td>202974</td>
+												<td>24-JUN-2025</td>
+												<td>195000.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2500333762&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2500129690</td>
+												<td>522985</td>
+												<td>15-FEB-2025</td>
+												<td>296.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2500129690&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2500100774</td>
+												<td>498166</td>
+												<td>08-FEB-2025</td>
+												<td>2495.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2500100774&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2500003382</td>
+												<td>420659</td>
+												<td>02-JAN-2025</td>
+												<td>300.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2500003382&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2400850844</td>
+												<td>413434</td>
+												<td>30-DEC-2024</td>
+												<td>100.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2400850844&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2400625658</td>
+												<td>249738</td>
+												<td>22-JUL-2024</td>
+												<td>145500.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2400625658&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											<tr align="center">
+												<td>VL2400518344</td>
+												<td>143071</td>
+												<td>27-MAY-2024</td>
+												<td>198000.0</td>
+												<td>Vellore</td>
+												<td>
+													<button class="btn btn-warning" type="button" onclick="javascript:doDuplicateReceipt(&#39;VL2400518344&#39;);"> <i class="bi bi-eye"></i> </button>
+												</td>
+											</tr>
+											</tbody>
+
+										</table>
+
+										
+
+										<div class="col-12">
+											<h3 align="center"><u>Challan</u></h3>
+											<table class="table table-bordered" style="background-color: white;" id="dataTableNeft">
+												<thead>
+												<tr align="center" class="table-info">
+													<th><b>S.No</b></th>
+													<th><b>Invoice Number</b></th>
+													<th><b>Beneficiary Account No.</b></th>
+													<th><b>Beneficiary IFSC</b></th>
+													<th><b>Beneficiary Name</b></th>
+													<th><b>Amount</b></th>
+													<th><b>Charges (Inclusive of GST)</b></th>
+													<th><b>Total Amount (Payable)</b></th>
+													<th><b>Expire Date</b></th>
+													<th><b>Challan Status</b></th>
+													<th><b>Payment Details</b></th>
+												</tr>
+												</thead>
+
+												<tbody>
+												<tr align="center">
+													<td>1</td>
+													<td>VL2600280379</td>
+													<td>PPSLVITV2026007347</td>
+													<td>UTIB0CCH274</td>
+													<td>Paytm Payments Services Ltd.</td>
+													<td>₹ 195,000.00</td>
+													<td>₹ 10.00</td>
+													<td>₹ 195,010.00</td>
+													<td>15 Jun 2026 16:00</td>
+													<td>
+														<span class="fw-bold text-success">Enabled</span>
+														
+													</td>
+													<td>
+																	Status: <span>
+																	 
+																	 <span class="fw-bold text-success">Success</span>
+														             
+																	 
+																  </span>
+													</td>
+												</tr>
+												</tbody>
+											</table>
+										</div>
+
+
+										
+									</div>
+								</form>
+								
+								<div class="col-md-6 col-md-offset-3">
+									<div id="receiptView">
+										
+											<div class="modal" id="ReceiptViewModal">									
+												<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+													<div class="modal-content">
+														<div class="modal-header">
+														   	<h4 class="modal-title">RECEIPT</h4>
+															<button type="button" class="btn-close"
+																data-bs-dismiss="modal"></button>
+														</div>
+														<div class="modal-body">
+															<form id="paidViewreceiptForm" name="paidViewreceiptForm" class="form-horizontal" autocomplete="off">
+																<input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6" />
+																
+
+																
+															</form>
+														</div>
+															
+														<div class="modal-footer">
+														</div>
+													</div>
+												</div>
+											</div>
+											
+											<script type="text/javascript">
+											/*<![CDATA[*/
+
+												var printQrCode = document.getElementById("printAmount");
+												if (printQrCode) {
+													
+													printQrCode.addEventListener('click', printReceipt);
+												}
+
+												function printReceipt() {
+													
+													document.getElementById('printAmount').style.display = "none";
+
+													// Get the content you want to print
+													var printContents = document.getElementById("paidViewreceiptForm").innerHTML;
+
+													// Create a new window or use an iframe
+													var printWindow = window.open('', '', '');
+
+													// Write the content to the new window
+													printWindow.document.write('<html><head><title>VTOP RECEIPT</title>');
+													printWindow.document.write('<style>@media print { body { font-family: Arial, sans-serif; } }</style>'); // Add any custom styles
+													printWindow.document.write('</head><body >');
+													printWindow.document.write(printContents);
+													printWindow.document.write('</body></html>');
+
+													// Close the document to finish writing and load the content
+													printWindow.document.close();
+
+													// Wait for the content to load, then print
+													printWindow.onload = function() {
+																				printWindow.print();
+																				printWindow.close(); // Close the print window after printing
+																			};
+
+													// Restore the original content after printing
+													document.getElementById('printAmount').style.display = "block";
+												}
+
+											/*]]>*/
+											</script>
+											
+										
+									</div>
+								</div>
+
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			
+	    	<script type="text/javascript">	    	
+			   	function showMessage(messageType, messageText)
+			   	{
+			   		var messageTitle = "", messageTextType = "";
+			   		if ((messageText != null) && (messageText != "") && (messageText.trim().length > 0))
+					{
+				   		switch (parseInt(messageType))
+				   		{
+					   	  	case 1:
+					   	  		messageTitle = "Error....!";
+				   				messageTextType = "text-danger";
+					   	    	break;
+					   	 	case 2:
+					   			messageTitle = "Success....!";
+					   			messageTextType = "text-success";
+					   	    	break;
+					   	    default:
+					   	    	messageTitle = "Info....!";
+				   				messageTextType = "text-dark";
+					   	    	break;
+					   	}
+				   		
+						new ConfirmBox().withParameters({
+							title : messageTitle,
+			                textMessage : messageText,
+			                textCss : [messageTextType, "fw-bold"],
+			                keepOpen: false,
+			            }).showText();
+					}
+			   	}
+	    	
+	    		function showAndClearMessage(messageType, inputId)
+	    		{
+	    			if ((inputId != null) && (inputId != ""))
+					{
+		    			var onloadMessage = document.getElementById(inputId).value;
+			    		document.getElementById(inputId).value = "";
+			    		showMessage(messageType, onloadMessage);
+					}
+	    		}
+	    		
+	    		function showMessageAndFocusInput(inputId, messageText)
+	    		{	
+			   		if ((inputId != null) && (inputId != "") && (inputId.trim().length > 0)
+			   				&& (document.getElementById(inputId) != null) && (typeof inputId != "undefined")
+			   				&& (messageText != null) && (messageText != "") && (messageText.trim().length > 0))
+					{
+			   			var inputType = document.getElementById(inputId).type;
+				   						   		
+						new ConfirmBox().withParameters({
+							title : "Info....!",
+			                textMessage : messageText,
+			                textCss : ["text-danger", "fw-bold"],
+			                onClose: function () {
+			                	switch (inputType)
+						   		{
+							   	  	case "select-one":
+							   	 	case "checkbox":
+							   	 	case "radio":
+							   	  		document.getElementById(inputId).focus();
+						   	    		break;
+						   	    		
+							   	    default:							   	    	
+							   	    	document.getElementById(inputId).select();
+							   	  		document.getElementById(inputId).focus();
+							   	    	break;
+							   	}
+				            },
+			            }).showText();
+					}
+	    		}
+	    		
+	    		function callScrollTop()
+	    		{
+	    			document.body.scrollTop = 0; // For Safari
+	    			document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
+	    		}
+	    		
+	    		function validateIPAddress(ipAddress)
+				{
+					var ipformat = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+				 	if (ipAddress.match(ipformat))
+				 	{
+				 		return true;
+					}
+					else
+					{
+				 		return false;
+				 	}
+				}				
+						
+				function textCounter(field, countfield, maxlimit)
+				{
+					if (field.value.length > maxlimit)
+					{
+						field.value = field.value.substring(0, maxlimit);
+						field.blur();
+						field.focus();
+						return false;
+					}
+					else
+					{
+						countfield.value = maxlimit	- field.value.length;
+					}
+				}
+	    		
+				function formatDateWithMonthShortName(inputDate)
+				{
+					if ((inputDate != null) && (inputDate != ""))
+					{
+		            	var dateParts = inputDate.split('-');
+		            	var parsedDate = new Date(dateParts[2], dateParts[1] - 1, dateParts[0]);
+		                
+		            	if (!isNaN(parsedDate))
+		                {
+			            	return parsedDate.getDate().toString().padStart(2, '0') 
+			                			+'-'+ getMonthShortAbbreviation(parsedDate.getMonth()) 
+			                    		+'-'+ parsedDate.getFullYear();
+						}
+		                else
+		                {
+		                	return "";
+		                }
+					}
+					else
+					{
+						return "";
+					}
+                }
+
+                function getMonthShortAbbreviation(monthIndex)
+                {
+                    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];                    
+                    return months[monthIndex];
+                }
+                
+                function showMessageAndFocusInputByName(inputName, messageText, index)
+	    		{	
+			   		if ((inputName != null) && (inputName != "") 			   				
+			   				&& (messageText != null) && (messageText.trim() != "") 
+			   				&& (index != null) && (!isNaN(index)))
+					{
+			   			var inputNameArray = new Array();
+			   			inputNameArray = document.getElementsByName(inputName);
+			   			
+						new ConfirmBox().withParameters({
+							title : "Info....!",
+				            textMessage : messageText,
+				            textCss : ["text-danger", "fw-bold"],
+				            onClose: function () {
+				               	switch (inputNameArray[index].type)
+						   		{
+							   	  	case "select-one":
+							   	 	case "checkbox":
+							   	 	case "radio":
+							   	 		inputNameArray[index].focus();
+						   	    		break;
+						   	    		
+							   	    default:							   	    	
+							   	    	inputNameArray[index].select();
+							   			inputNameArray[index].focus();
+							   	    	break;
+							   	}
+					    	},
+				       	}).showText();						
+					}
+	    		}
+                
+                function getTimeStampForDownload()
+                {
+                	var now = new Date();
+    				var timeStamp = now.getFullYear() 
+    									+"-"+ ((now.getMonth() < 10) ? "0"+ now.getMonth() : now.getMonth()) 
+    									+"-"+ ((now.getDate() < 10) ? "0"+ now.getDate() : now.getDate())
+    									+"_"+ ((now.getHours() < 10) ? "0"+ now.getHours() : now.getHours()) 
+    									+"-"+ ((now.getMinutes() < 10) ? "0"+ now.getMinutes() : now.getMinutes())
+    									+"-"+ ((now.getSeconds() < 10) ? "0"+ now.getSeconds() : now.getSeconds());
+    				
+    				return timeStamp;
+                }
+			</script>
+	    
+
+
+			<script>
+				/*<![CDATA[*/
+
+
+             	$(document).ready(function() {
+					$('#dataTable').DataTable({
+						dom : 'Bfrtip',
+						buttons : [ 'pageLength' ]
+					});
+				});
+
+				$(document).ready(function() {
+					$('#dataTableNeft').DataTable({
+						dom : 'Bfrtip',
+						buttons : [ 'pageLength' ]
+					});
+				});
+
+				function doDuplicateReceipt(invoiceNumber) {
+
+					var applno = document.getElementById("applno").value;
+					var regno = document.getElementById("regno").value;
+
+					var authorizedID = document.getElementById("authorizedID").value;
+					var now = new Date();
+					var csrfName = "_csrf";
+					var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+
+					var dataParameter = csrfName + "=" + csrfValue
+							+ "&invoiceNumber=" + invoiceNumber + "&applno="
+							+ applno + "&registerNumber=" + regno + "&x="
+							+ now.toUTCString() + "&authorizedID="
+							+ authorizedID;
+
+					new ConfirmBox()
+							.withParameters(
+									{
+										submitTo : {
+											url : "finance/getFinanceReceipt",
+											data : dataParameter
+										},
+										updateResponseTo : 'receiptView',
+										onSuccess : function(response) {
+											
+											let myModal= bootstrap.Modal.getInstance('#ReceiptViewModal');
+											if(myModal) {
+												myModal.show();
+											}else {
+												myModal = new bootstrap.Modal(
+														document
+																.getElementById('ReceiptViewModal'),
+														{
+															backdrop : 'static',
+															keyboard : false
+														});
+												myModal.show();	
+											}											
+										},
+										onError : function(errText) {
+											unblockGUI();
+										},
+									}).call();
+				}
+
+				function doVittaDuplicateReceipt(invoicesNumber) {
+
+					var authorizedID = document.getElementById("authorizedID").value;
+					var now = new Date();
+					var csrfName = "_csrf";
+					var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+
+					var dataParameter = csrfName + "=" + csrfValue
+							+ "&invoicesNumber=" + invoicesNumber + "&x="
+							+ now.toUTCString() + "&authorizedID="
+							+ authorizedID;
+
+					new ConfirmBox()
+							.withParameters(
+									{
+										submitTo : {
+											url : "p2p/alumniReceipts",
+											data : dataParameter
+										},
+										updateResponseTo : 'receiptView',
+										onSuccess : function(response) {
+																						
+											let myModal= bootstrap.Modal.getInstance('#ReceiptViewModal');
+											if(myModal) {
+												myModal.show();
+											}else {
+												myModal = new bootstrap.Modal(
+														document
+																.getElementById('ReceiptViewModal'),
+														{
+															backdrop : 'static',
+															keyboard : false
+														});
+												myModal.show();	
+											}
+										},
+										onError : function(errText) {
+											unblockGUI();
+										},
+									}).call();
+				}
+
+				/*]]>*/
+			</script>
+		</div>
+	</section>
+</body>
+</html>

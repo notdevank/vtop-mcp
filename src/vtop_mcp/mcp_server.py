@@ -27,8 +27,13 @@ from .parsers import (
     parse_attendance_detail,
     parse_cgpa,
     parse_courses,
+    has_marks,
     parse_events,
     parse_exam_schedule,
+    parse_grade_history,
+    parse_key_values,
+    parse_marks,
+    parse_receipts,
     parse_feedbacks,
     parse_semesters,
     parse_timetable,
@@ -241,6 +246,57 @@ def exams(semester: str | None = None) -> dict:
             "published": bool(entries),
             "exams": [entry.to_dict() for entry in entries],
         }
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "Assessment-level marks for a semester (CATs, quizzes, assignments): max "
+        "mark, weightage, scored and weighted score per course, plus the weighted "
+        "total. Empty when marks are not published yet."
+    )
+)
+def marks(semester: str | None = None, course: str | None = None) -> dict:
+    def operation(client: VtopClient) -> dict:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        body = client.fetch(ep.MARKS, semesterSubId=chosen.id)
+        if not has_marks(body):
+            return {"semester": chosen.label, "published": False, "courses": []}
+        courses = parse_marks(body)
+        if course:
+            courses = [row for row in courses if row.code.lower() == course.lower()]
+        return {
+            "semester": chosen.label,
+            "published": True,
+            "courses": [row.to_dict() for row in courses],
+        }
+
+    return _call(operation)
+
+
+@server.tool(description="Grade history: CGPA, credits, and every graded course by exam month.")
+def grades() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_grade_history(client.fetch(ep.GRADE_HISTORY)).to_dict()
+
+    return _call(operation)
+
+
+@server.tool(description="Student profile as label/value rows (programme, branch, contacts, family).")
+def profile() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_key_values(client.fetch(ep.PROFILE))
+
+    return _call(operation)
+
+
+@server.tool(description="Fee receipts with amounts, total paid, and the payment breakdown.")
+def fees() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_receipts(client.fetch(ep.FEES_RECEIPTS))
 
     return _call(operation)
 

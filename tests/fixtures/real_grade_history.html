@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<!--
+  Author: Senthil Kumar D
+  Date  : 06/01/2018
+-->
+<html>
+<body class="hold-transition skin-blue-light sidebar-mini fixed">
+	<div class="container-fluid">
+		<div class="row">
+			<div class="col-12 WhiteBackground">
+				<div class="card mt-5 mb-5 primaryFontStyle">
+					<div class="card-header primaryBorderTop">
+						<strong class="fw-bold h3">Student Grade History</strong>
+					</div>
+					<div class="card-body " id="main-section">
+
+						<form role="form" id="studentGradeView" name="studentGradeView"
+							method="post" autocomplete="off">
+							<input type="hidden" name="authorizedID" id="authorizedID"
+								value="21BCE0000" />
+							<div class="col-sm-12">
+								<div>
+									<div>
+										<div class="col-md-12">
+											<div align="center" id="fixedTableContainer"
+												class="fixedTableContainer">
+												<table class="customTable" style="align: center;">
+
+													<tr class="tableHeader">
+														<td>Reg.No.</td>
+														<td>Name</td>
+														<td>Programme and Branch</td>
+														<td>Programme Mode</td>
+														<td>Study System</td>
+														<td>Gender</td>
+														<td>YearJoined</td>
+														<td>Edu Status</td>
+														<td>School</td>
+														<td>Campus</td>
+													</tr>
+													<tr class="tableContent">
+														<td>21BCE0000</td>
+
+
+														<td>STUDENT ONE</td>
+														<td>B.Tech. - Mechanical Engineering</td>
+														<td>Regular</td>
+														<td>CBCS</td>
+														<td>MALE</td>
+														<td>2024</td>
+														<td>Admitted</td>
+														<td>SMEC</td>
+
+														<td>VLR</td>
+													</tr>
+
+												</table>
+
+											</div>
+											<br />
+										</div>
+										<br />
+
+										<div class="col-md-12">
+											<div align="center" id="fixedTableContainer"
+												class="fixedTableContainer">
+												<table class="customTable" style="align: center;">
+													<tr class="tableHeader">
+														<td colspan="11">Effective Grades <span
+															style="float: right;">
+																<button type="button"
+																	class="btn btn-primary btn-success"
+																	id="doStudentHistory">
+																	<span class="bi bi-download">&nbsp;Download
+																		History</span>
+																</button>
+														</span> 
+														</td>
+													</tr>
+													<tr class="tableHeader">
+														<td style="width: 5%;">Sl.No.</td>
+														<td style="width: 8%;">Course Code</td>
+														<td style="width: 34%;">Course Title</td>
+														
+															<td style="width: 5%;">Course Type</td>
+															<td style="width: 5%;">Credits</td>
+															<td style="width: 5%;">Grade</td>
+														
+														
+														<td style="width: 8%;">Exam Month</td>
+														<td style="width: 10%;">Result Declared</td>
+														<td style="width: 10%;">Course Distribution</td>
+														<td style="width: 5%;">Detail View</td>
+													</tr>
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">1</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BCSE101E</td>
+															<td style="width: 34%;">Computer Programming: Python</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">ETL</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center"><i
+																class="bi bi-chevron-down" style="cursor: pointer;"
+																id="arraowId_BCSE101E"
+																onclick="javascript:toggleDiv(&#39;BCSE101E&#39;);"></i>
+															</td>
+														</tr>
+
+														<tr class="tableContent" style="display: none;"
+															id="detailsView_BCSE101E">
+															<td colspan="11" align="center">
+																<div align="center">
+																	<table class="customTable-level1"
+																		style="align: center; width: 90%">
+																		<tr class="tableHeader-level1">
+																			<td style="width: 10%;">Course Code</td>
+																			<td style="width: 30%;">Course Title</td>
+																			<td style="width: 10%;">Course Type</td>
+																			
+																				<td style="width: 10%;">Credits</td>
+																				<td style="width: 10%;">Grade</td>
+																			
+																			
+																			<td style="width: 10%;">Exam Month</td>
+																			<td style="width: 10%;">Result Declared</td>
+																		</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE101E</td>
+																				<td style="width: 10%;">Computer Programming: Python</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ETL</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center">3.0</td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">A</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Nov-2024</td>
+																				<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+																			</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE101E</td>
+																				<td style="width: 10%;">Computer Programming: Python</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ETH</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center"></td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">-</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Nov-2024</td>
+																				<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+																			</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE101E</td>
+																				<td style="width: 10%;">Computer Programming: Python</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ELA</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center"></td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">-</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Nov-2024</td>
+																				<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+																			</tr>
+																		
+																	</table>
+																</div>
+															</td>
+														</tr>
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">2</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT101L</td>
+															<td style="width: 34%;">Calculus</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">3</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT101P</td>
+															<td style="width: 34%;">Calculus Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">4</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE101N</td>
+															<td style="width: 34%;">Introduction to Engineering</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">PJT</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">P</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">NGCR</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">5</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE102P</td>
+															<td style="width: 34%;">Engineering Design Visualisation Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">6</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE203L</td>
+															<td style="width: 34%;">Engineering Thermodynamics</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">11-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">7</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BPHY101L</td>
+															<td style="width: 34%;">Engineering Physics</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">8</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BPHY101P</td>
+															<td style="width: 34%;">Engineering Physics Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">02-Jan-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">9</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BSTS201P</td>
+															<td style="width: 34%;">Qualitative Skills Practice I</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">SS</td>
+																<td style="width: 5%;" class="textAlign-center">1.5</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2024</td>
+															<td style="width: 10%;" class="textAlign-center">26-Dec-2024</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">10</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BCHY101L</td>
+															<td style="width: 34%;">Engineering Chemistry</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">11</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BCHY101P</td>
+															<td style="width: 34%;">Engineering Chemistry Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">S</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">12</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BCSE103E</td>
+															<td style="width: 34%;">Computer Programming: Java</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">ETL</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center"><i
+																class="bi bi-chevron-down" style="cursor: pointer;"
+																id="arraowId_BCSE103E"
+																onclick="javascript:toggleDiv(&#39;BCSE103E&#39;);"></i>
+															</td>
+														</tr>
+
+														<tr class="tableContent" style="display: none;"
+															id="detailsView_BCSE103E">
+															<td colspan="11" align="center">
+																<div align="center">
+																	<table class="customTable-level1"
+																		style="align: center; width: 90%">
+																		<tr class="tableHeader-level1">
+																			<td style="width: 10%;">Course Code</td>
+																			<td style="width: 30%;">Course Title</td>
+																			<td style="width: 10%;">Course Type</td>
+																			
+																				<td style="width: 10%;">Credits</td>
+																				<td style="width: 10%;">Grade</td>
+																			
+																			
+																			<td style="width: 10%;">Exam Month</td>
+																			<td style="width: 10%;">Result Declared</td>
+																		</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE103E</td>
+																				<td style="width: 10%;">Computer Programming: Java</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ETL</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center">3.0</td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">C</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Apr-2025</td>
+																				<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+																			</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE103E</td>
+																				<td style="width: 10%;">Computer Programming: Java</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ETH</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center"></td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">-</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Apr-2025</td>
+																				<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+																			</tr>
+																		
+																			<tr class="tableContent-level1">
+																				<td style="width: 10%;"
+																					class="textAlign-center">BCSE103E</td>
+																				<td style="width: 10%;">Computer Programming: Java</td>
+																				<td style="width: 10%;"
+																					class="textAlign-center">ELA</td>
+																				
+																					<td style="width: 10%;"
+																						class="textAlign-center"></td>
+																					<td style="width: 10%;"
+																						class="textAlign-center">-</td>
+																				
+																				
+																				<td style="width: 10%;" class="textAlign-center">Apr-2025</td>
+																				<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+																			</tr>
+																		
+																	</table>
+																</div>
+															</td>
+														</tr>
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">13</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BEEE102L</td>
+															<td style="width: 34%;">Basic Electrical and Electronics Engineering</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">D</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">14</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BEEE102P</td>
+															<td style="width: 34%;">Basic Electrical and Electronics Engineering Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">15</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BENG101L</td>
+															<td style="width: 34%;">Technical English Communication</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">16</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BENG101P</td>
+															<td style="width: 34%;">Technical English Communication Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">17</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BHUM101N</td>
+															<td style="width: 34%;">Ethics and Values</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">OC</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">P</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">10-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">NGCR</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">18</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT102L</td>
+															<td style="width: 34%;">Differential Equations and Transforms</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">4.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">19</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE201L</td>
+															<td style="width: 34%;">Engineering Mechanics</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">30-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">20</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BSTS101P</td>
+															<td style="width: 34%;">Quantitative Skills Practice I</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">SS</td>
+																<td style="width: 5%;" class="textAlign-center">1.5</td>
+																<td style="width: 5%;" class="textAlign-center">N3</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2025</td>
+															<td style="width: 10%;" class="textAlign-center">23-May-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">21</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BCHY102N</td>
+															<td style="width: 34%;">Environmental Sciences</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">OC</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">P</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">11-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">NGCR</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">22</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BENG102P</td>
+															<td style="width: 34%;">Technical Report Writing</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">23</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT201L</td>
+															<td style="width: 34%;">Complex Variables and Linear Algebra</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">4.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">24</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE202L</td>
+															<td style="width: 34%;">Mechanics of Solids</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">25</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE202P</td>
+															<td style="width: 34%;">Mechanics of Solids Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">S</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">26</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE204L</td>
+															<td style="width: 34%;">Fluid Mechanics and Machines</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">27</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE204P</td>
+															<td style="width: 34%;">Fluid Mechanics and Machines Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">28</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE206P</td>
+															<td style="width: 34%;">Machine Drawing Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">29</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE209L</td>
+															<td style="width: 34%;">Materials Science and Engineering</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DLES</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">30</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE209P</td>
+															<td style="width: 34%;">Materials Science and Engineering Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">A</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DLES</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">31</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMGT101L</td>
+															<td style="width: 34%;">Principles of Management</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">24-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">32</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BSTS202P</td>
+															<td style="width: 34%;">Qualitative Skills Practice II</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">SS</td>
+																<td style="width: 5%;" class="textAlign-center">1.5</td>
+																<td style="width: 5%;" class="textAlign-center">D</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Nov-2025</td>
+															<td style="width: 10%;" class="textAlign-center">17-Dec-2025</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">33</td>
+															<td style="width: 8%;"
+																class="textAlign-center">ACXC114N</td>
+															<td style="width: 34%;">Building Entrepreneurship Competencies and Skills</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">ECA</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">P</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">04-Jun-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">NGCR</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">34</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT202L</td>
+															<td style="width: 34%;">Probability and Statistics</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">35</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMAT202P</td>
+															<td style="width: 34%;">Probability and Statistics Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">S</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">36</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE207L</td>
+															<td style="width: 34%;">Kinematics and Dynamics of Machines</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">37</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE207P</td>
+															<td style="width: 34%;">Kinematics and Dynamics of Machines Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">S</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">38</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE302L</td>
+															<td style="width: 34%;">Metal Casting and Welding</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">E</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">39</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE302P</td>
+															<td style="width: 34%;">Metal Casting and Welding Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">40</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE303L</td>
+															<td style="width: 34%;">Thermal Engineering Systems</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">TH</td>
+																<td style="width: 5%;" class="textAlign-center">3.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">41</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BMEE303P</td>
+															<td style="width: 34%;">Thermal Engineering Systems Lab</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">LO</td>
+																<td style="width: 5%;" class="textAlign-center">1.0</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">29-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">DC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">42</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BSSC101N</td>
+															<td style="width: 34%;">Essence of Traditional Knowledge</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">OC</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">P</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">25-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">NGCR</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">43</td>
+															<td style="width: 8%;"
+																class="textAlign-center">BSTS102P</td>
+															<td style="width: 34%;">Quantitative Skills Practice II</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">SS</td>
+																<td style="width: 5%;" class="textAlign-center">1.5</td>
+																<td style="width: 5%;" class="textAlign-center">C</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">25-May-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">FC</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+														<tr class="tableContent">
+															<td style="width: 5%;" class="textAlign-center">44</td>
+															<td style="width: 8%;"
+																class="textAlign-center">CFOC867M</td>
+															<td style="width: 34%;">Design Practice</td>
+															
+																<td style="width: 5%;"
+																	class="textAlign-center">OC</td>
+																<td style="width: 5%;" class="textAlign-center">2.0</td>
+																<td style="width: 5%;" class="textAlign-center">B</td>
+															
+															
+															<td style="width: 8%;" class="textAlign-center">Apr-2026</td>
+															<td style="width: 10%;" class="textAlign-center">08-Jun-2026</td>
+															<td style="width: 10%;"
+																class="textAlign-center">OE</td>
+															<td style="width: 5%;" class="textAlign-center">
+															</td>
+														</tr>
+
+														
+
+													
+												</table>
+											</div>
+											<br />
+											<div id="legend" style="color: red;">
+												<ul>
+													<li><span
+														style="font-weight: bold; text-decoration: underline;">N1
+													</span>: Student fails to clear one or more components of a course</li>
+													<li><span
+														style="font-weight: bold; text-decoration: underline;">N2
+													</span>: Student who has been debarred due to lack of attendance</li>
+													<li><span
+														style="font-weight: bold; text-decoration: underline;">N3
+													</span>: Student who has been absent in the Final Assessment Test</li>
+													<li><span
+														style="font-weight: bold; text-decoration: underline;">N4
+													</span>: Student debarred in Final Assessment Test due to
+														indiscipline/malpractice</li>
+												</ul>
+											</div>
+											
+											<br />
+											
+
+											<div align="center"
+												id="fixedTableContainer" class="fixedTableContainer">
+												<table class="customTable" style="align: center;">
+													<tr class="tableHeader">
+														<td colspan="3">Curriculum Details</td>
+													</tr>
+													<tr class="tableHeader">
+														<td>Curriculum Distribution Type</td>
+														<td>Credits Required</td>
+														<td>Credits Earned</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Foundation Core</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>54.0</td>
+														<td style="color:red;font-weight:bold;">50.5</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Discipline-linked Engineering Sciences</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>15.0</td>
+														<td style="color:red;font-weight:bold;">4.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Discipline Core</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>49.0</td>
+														<td style="color:red;font-weight:bold;">25.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Discipline Elective</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>9.0</td>
+														<td style="color:red;font-weight:bold;">0.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Projects and Internship</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>9.0</td>
+														<td style="color:red;font-weight:bold;">0.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Open Elective</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>0.0</td>
+														<td style="color:green;font-weight:bold;">2.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Bridge Course</span>
+															<span
+															style="color: red;"> <span>
+																	( Not mandatory and not affect the CGPA) </span> 
+														</span> </td>
+														<td>0.0</td>
+														<td style="color:green;font-weight:bold;">0.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Non-graded Core Requirement</span>
+															<span
+															style="color: red;">  <span>
+																	( Mandatory and not affect the CGPA) </span>
+														</span> </td>
+														<td>11.0</td>
+														<td style="color:red;font-weight:bold;">9.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td><span>Multidisciplinary Elective</span>
+															<span
+															style="color: red;">  
+														</span> </td>
+														<td>0.0</td>
+														<td style="color:green;font-weight:bold;">0.0</td>
+													</tr>
+													<tr class="fixedContent tableContent">
+														<td>Total Credits</td>
+														<td>162.0</td>
+														<td style="color:red;font-weight:bold;">90.5</td>
+													</tr>
+												</table>
+											</div>
+											<br />
+
+											<div align="center"
+												id="fixedTableContainer" class="fixedTableContainer">
+												<table class="customTable" style="align: center;">
+													<tr class="tableHeader">
+														<td colspan="4">Basket Details</td>
+													</tr>
+													<tr class="tableHeader">
+														<td>Basket Title</td>
+														<td>Distribution Type</td>
+														<td>Credits Required</td>
+														<td>Credits Earned</td>
+													</tr>
+													<tr class="tableContent">
+														<td>B.Tech. Foreign Language - 2021onwards</td>
+														<td>FC</td>
+														<td>2.0</td>
+														<td style="color:red;font-weight:bold;">0.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td>Extracurricular Activities / Co-Curricular Activities - B.Tech. Programmes</td>
+														<td>NGCR</td>
+														<td>2.0</td>
+														<td style="color:green;font-weight:bold;">2.0</td>
+													</tr>
+													<tr class="tableContent">
+														<td> B.Tech. HSM Elective - 2021 onwards</td>
+														<td>FC</td>
+														<td>3.0</td>
+														<td style="color:green;font-weight:bold;">3.0</td>
+													</tr>
+												</table>
+											</div>
+
+											<br />
+											<div>
+												<div class=" col-md-12">
+													<div class="box  col-md-12"
+														style="border-bottom: 1px solid orange; border-left: 1px solid orange; border-right: 1px solid orange; border-top: 3px solid orange;">
+														<div class="box-header ">
+															<h3 class="box-title" style="font-weight: bold;">CGPA
+																Details</h3>
+														</div>
+														<div class="box-body table-responsive ">
+															<table class="table table-hover table-bordered"
+																style="border-bottom-color: #b1dfff; border-left-color: #b1dfff; border-right-color: #b1dfff;">
+																<thead style="background-color: #626D71">
+																	<tr
+																		style="color: #fff; font-weight: bold; white-space: nowrap; background-color: orange;">
+																		<td>Credits Registered</td>
+																		<td>Credits Earned</td>
+																		<td>CGPA</td>
+																		
+																		
+																			<td>S Grades</td>
+																			<td>A Grades</td>
+																			<td>B Grades</td>
+																			<td>C Grades</td>
+																			<td>D Grades</td>
+																			<td>E Grades</td>
+																			<td>F Grades</td>
+																			<td>N Grades</td>
+																		
+																	</tr>
+																</thead>
+																<tbody>
+
+																	<tr style="font-weight: bold;">
+																		<td>92.0</td>
+																		<td>90.5</td>
+																		<td>7.81</td>
+																		
+																		
+																			<td>4</td>
+																			<td>12</td>
+																			<td>12</td>
+																			<td>7</td>
+																			<td>2</td>
+																			<td>1</td>
+																			<td>0</td>
+																			<td>1</td>
+																		
+
+																	</tr>
+																</tbody>
+															</table>
+														</div>
+													</div>
+												</div>
+
+											</div>
+											<br /> <br />
+											
+
+
+
+
+											
+
+											
+											<script>
+												var doStudentHistoryDownload = document
+														.getElementById("doStudentHistory");
+												if (doStudentHistoryDownload) {
+													doStudentHistoryDownload
+															.addEventListener(
+																	"click",
+																	function() {
+																		document
+																				.getElementById(
+																						"doStudentHistoryDownloadForm")
+																				.submit();
+																	});
+												}
+
+												var doStudentHistoryNonCalDownload = document
+														.getElementById("doStudentHistoryNonCal");
+												if (doStudentHistoryNonCalDownload) {
+													doStudentHistoryNonCalDownload
+															.addEventListener(
+																	"click",
+																	function() {
+																		document
+																				.getElementById(
+																						"doStudentHistoryNonCalDownloadForm")
+																				.submit();
+																	});
+												}
+											</script>
+
+										</div>
+
+
+									</div>
+
+
+								</div>
+							</div>
+
+							<script>
+								/*<![CDATA[*/
+
+								function doViewExamGrade() {
+									new ConfirmBox()
+											.withParameters(
+													{
+														submitTo : {
+															url : "examinations/examGradeView/doStudentGradeView",
+															dataform : 'studentGradeView',
+														},
+														updateResponseTo : 'main-section',
+													}).call();
+								};
+								function getGradeViewDetails() {
+									var myform = document
+											.getElementById("studentGradeView");
+									var regNo = document
+											.getElementById("regNo").value;
+									var authorizedID = document
+											.getElementById("authorizedID").value;
+									var now = new Date();
+									var csrfName = "_csrf";
+									var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+
+									var params = "authorizedID=" + authorizedID
+											+ "&x=" + now.toUTCString()
+											+ "&regNo=" + regNo + "&"
+											+ csrfName + "=" + csrfValue;
+
+									new ConfirmBox()
+											.withParameters(
+													{
+														submitTo : {
+															url : "examinations/examGradeView/getGradeViewDetails",
+															data : params
+														},
+														updateResponseTo : 'main-section',
+													}).call();
+
+								};
+
+								function toggleDiv(divId) {
+									var toggleId = "detailsView_" + divId;
+									var displaySts = document
+											.getElementById(toggleId).style.display;
+
+									if (displaySts === 'none') {
+										var a = document
+												.querySelectorAll("[id*='detailsView_']");
+										var b = document
+												.querySelectorAll("[id*='arraowId_']");
+
+										for (var i = 0; i < a.length; i++) {
+											var el = a[i];
+											el.style.display = 'none';
+
+											var cl = b[i];
+											cl.className = "bi bi-chevron-down";
+										}
+
+										document.getElementById(toggleId).style.display = 'contents';
+										document.getElementById("arraowId_"
+												+ divId).className = "bi bi-chevron-up";
+
+									} else {
+										document.getElementById(toggleId).style.display = 'none';
+										document.getElementById("arraowId_"
+												+ divId).className = "bi bi-chevron-down";
+									}
+								}
+
+								/*]]>*/
+							</script>
+
+						</form>
+
+
+						<form id="doStudentHistoryDownloadForm" method="post"
+							action="examinations/examGradeView/doDownloadStudentHistory"><input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6"/>
+							<input type="hidden" name="_csrf"
+								value="903e5452-5229-42bb-b0dd-9217d1f12bc6" /> <input type="hidden"
+								name="authorizedID" id="authorizedID"
+								value="21BCE0000" />
+						</form>
+
+						<form id="doStudentHistoryNonCalDownloadForm" method="post"
+							action="examinations/examGradeView/doDownloadStudentHistoryNonCAL"><input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6"/>
+							<input type="hidden" name="_csrf"
+								value="903e5452-5229-42bb-b0dd-9217d1f12bc6" /> <input type="hidden"
+								name="authorizedID" id="authorizedID"
+								value="21BCE0000" />
+						</form>
+
+					</div>
+
+
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>
