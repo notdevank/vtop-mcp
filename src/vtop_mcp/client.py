@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import email.utils
 import logging
+import threading
 import time
 from dataclasses import dataclass
 from http.cookies import SimpleCookie
@@ -80,6 +81,9 @@ class VtopClient:
         self.min_interval = min_interval
         self.session: Session | None = None
         self._last_request = 0.0
+        # One client is shared by tool calls and the keep-alive thread, and the
+        # pacing state is not thread-safe on its own.
+        self._lock = threading.Lock()
         self._http = httpx.Client(
             base_url=self.base_url,
             timeout=timeout,
@@ -143,6 +147,10 @@ class VtopClient:
 
     def _send(self, method: str, path: str, **kwargs) -> httpx.Response:
         """One logical request, following redirects by hand."""
+        with self._lock:
+            return self._send_locked(method, path, **kwargs)
+
+    def _send_locked(self, method: str, path: str, **kwargs) -> httpx.Response:
         url: str = path
         data = kwargs.pop("data", None)
         for _hop in range(_MAX_REDIRECTS + 1):
@@ -386,6 +394,7 @@ class VtopClient:
         into "send arbitrary form fields anywhere".
         """
         session = self.require_session()
+        self._lock.acquire()
         self._pace()
         data = dict(fields)
         data.setdefault("authorizedID", session.authorized_id)
@@ -404,6 +413,7 @@ class VtopClient:
             raise VtopUnavailable(f"Could not reach VTOP ({type(exc).__name__}).") from exc
         finally:
             self._last_request = time.monotonic()
+            self._lock.release()
 
         if self._is_auth_redirect(response):
             raise SessionExpired("The submission was redirected to the login page.")

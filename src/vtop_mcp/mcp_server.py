@@ -11,14 +11,17 @@ the client is dropped and the session file is re-read once: that is what makes
 from __future__ import annotations
 
 import logging
+import os
 import sys
 import threading
+from contextlib import asynccontextmanager
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import __version__
 from . import actions, writes
+from .keepalive import DEFAULT_INTERVAL, KeepAlive
 from . import endpoints as ep
 from . import menu as vtop_menu
 from .client import VtopClient
@@ -58,10 +61,56 @@ logging.basicConfig(
     format="%(levelname)s %(name)s: %(message)s",
 )
 
+_keepalive: KeepAlive | None = None
+
+
+def _keepalive_seconds() -> float:
+    raw = os.environ.get("VTOP_KEEPALIVE_SECONDS")
+    if raw is None:
+        return DEFAULT_INTERVAL
+    try:
+        return float(raw)
+    except ValueError:
+        logging.getLogger("vtop.keepalive").warning(
+            "VTOP_KEEPALIVE_SECONDS is not a number; using %s", DEFAULT_INTERVAL
+        )
+        return DEFAULT_INTERVAL
+
+
+@asynccontextmanager
+async def _lifespan(_server):
+    """Hold the session open for as long as the server runs.
+
+    Stays armed after an expiry: when the user runs `vtop login` again, the
+    provider reloads the session file and pings resume without a restart.
+    """
+    global _keepalive
+    seconds = _keepalive_seconds()
+    if seconds >= 30:
+        _keepalive = KeepAlive(
+            _client_or_raise,
+            interval=seconds,
+            on_event=lambda message: logging.getLogger("vtop.keepalive").info("%s", message),
+            on_expired=_reset_client,
+            resume_on_expiry=True,
+        ).start_background()
+        logging.getLogger("vtop.keepalive").info(
+            "keep-alive armed every %.0fs", seconds
+        )
+    else:
+        logging.getLogger("vtop.keepalive").info("keep-alive disabled")
+    try:
+        yield {}
+    finally:
+        if _keepalive is not None:
+            _keepalive.stop()
+
+
 server = MCPServer(
     name="vtop",
     title="VIT VTOP",
     version=__version__,
+    lifespan=_lifespan,
     instructions=(
         "Read-only access to the student's own VIT VTOP account. Data covers the "
         "current semester: CGPA and credits, courses with attendance, upcoming "

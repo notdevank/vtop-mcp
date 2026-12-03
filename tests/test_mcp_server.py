@@ -50,7 +50,7 @@ def _speak(action, *, env_overrides: dict[str, str] | None = None):
     params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "vtop_mcp.mcp_server"],
-        env={**os.environ, **(env_overrides or {})},
+        env={**os.environ, "VTOP_KEEPALIVE_SECONDS": "0", **(env_overrides or {})},
     )
 
     async def runner():

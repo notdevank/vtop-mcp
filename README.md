@@ -67,6 +67,18 @@ vtop doctor      # portal reachable? which CAPTCHA is it serving?
 VTOP sessions expire after a while. When one does, run `vtop login --browser`
 again — nothing else changes.
 
+**Holding a session open.** VTOP forgets a session after a stretch of
+inactivity, so:
+
+- the **MCP server** pings `/vtop/content` every 10 minutes for as long as it
+  runs (tune with `VTOP_KEEPALIVE_SECONDS`, `0` disables). It stays armed after
+  an expiry: run `vtop login --browser` and it resumes without a restart.
+- the **CLI** can do the same on demand: `vtop keep-alive` — useful before a long
+  agent session, or in a spare terminal.
+
+Pings can't beat an absolute lifetime or a login somewhere else (VTOP keeps one
+session per account, so opening VTOP on your phone ends this one).
+
 ## Use it from an agent
 
 Print the exact config for your client:
@@ -108,6 +120,7 @@ If the session has expired, tools say so plainly and tell you to run
 | --- | --- |
 | `vtop login [--browser]` | Connect (browser-assisted, or paste a cookie) |
 | `vtop status` / `vtop logout` / `vtop doctor` | Session state and diagnostics |
+| `vtop keep-alive [--minutes] [--count]` | Hold the session open with a periodic request |
 | `vtop cgpa` | CGPA, earned credits, credits required |
 | `vtop courses` | Current-semester courses with attendance |
 | `vtop attendance [--semester]` | Attended/total per course, %, debar status |
@@ -190,7 +203,7 @@ Two design rules worth knowing:
 
 | symptom | fix |
 | --- | --- |
-| `● expired` | `vtop login --browser` |
+| `● expired` | `vtop login --browser` (or leave `vtop keep-alive` running) |
 | `Browser login needs Playwright` | `pip install "vtop-mcp[browser]" && playwright install chromium` |
 | Logged in in the browser but it keeps asking | You may have logged in in a different browser profile — use the window this tool opened |
 | `VTOP served the login page instead of your account` | The cookie is stale; log in again |

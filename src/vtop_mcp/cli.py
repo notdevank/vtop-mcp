@@ -23,6 +23,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from . import actions, browser_login
+from .keepalive import DEFAULT_INTERVAL, KeepAlive
 from . import writes
 from . import endpoints as ep
 from . import menu
@@ -673,6 +674,41 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_keep_alive(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+
+    interval = max(0.5, args.minutes) * 60
+    if interval < 30:
+        error_console.print("[yellow]![/] clamping to 30s so the portal is not hammered")
+        interval = 30.0
+
+    keeper = KeepAlive(
+        client,
+        interval=interval,
+        on_event=lambda message: console.print(f"  [dim]{message}[/]"),
+    )
+    console.print(
+        f"[dim]holding the session open every {interval / 60:g} min"
+        f"{'' if not args.count else f', {args.count} ping(s)'} — Ctrl-C to stop[/]"
+    )
+    try:
+        report = keeper.run(count=max(0, args.count), duration=max(0.0, args.duration))
+    except KeyboardInterrupt:
+        report = keeper.report
+    finally:
+        client.close()
+
+    if report.expired:
+        error_console.print(f"[bold red]✗[/] {report.line()}")
+        error_console.print("  [dim]Run `vtop login --browser` to reconnect.[/]")
+        return 1
+    console.print(f"[green]✓[/] {report.line()}")
+    return 0
+
+
 def cmd_complaint(args: argparse.Namespace) -> int:
     """File a mess complaint. Prints the preview unless --confirm is passed."""
     base_url = None
@@ -1219,6 +1255,15 @@ def build_parser() -> argparse.ArgumentParser:
     exams.add_argument("--semester", help="semester id or label (default: newest)")
     exams.add_argument("--json", action="store_true")
     exams.set_defaults(func=cmd_exams)
+
+    keep_alive = sub.add_parser(
+        "keep-alive", help="hold the session open with a periodic request"
+    )
+    keep_alive.add_argument("--minutes", type=float, default=DEFAULT_INTERVAL / 60,
+                            help="interval between pings (default 10)")
+    keep_alive.add_argument("--count", type=int, default=0, help="stop after N pings (0 = until Ctrl-C)")
+    keep_alive.add_argument("--duration", type=float, default=0.0, help="stop after N seconds")
+    keep_alive.set_defaults(func=cmd_keep_alive)
 
     complaint = sub.add_parser(
         "complaint",
