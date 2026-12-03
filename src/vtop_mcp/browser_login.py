@@ -24,9 +24,14 @@ from .session import Cookie
 DEFAULT_TIMEOUT = 300.0  # five minutes to finish logging in
 _POLL_MS = 500
 
+INSTALL_COMMAND = (
+    'uv tool install "vtop-mcp[browser] @ '
+    'git+https://github.com/notdevank/vtop-mcp" && playwright install chromium'
+)
+
 _INSTALL_HINT = (
     "Install the browser extra:\n"
-    '  pip install "vtop-mcp[browser]" && playwright install chromium\n'
+    f"  {INSTALL_COMMAND}\n"
     "Or skip it and paste the JSESSIONID instead: `vtop login`."
 )
 

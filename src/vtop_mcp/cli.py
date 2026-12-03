@@ -139,8 +139,8 @@ def _login_with_browser(args: argparse.Namespace) -> int:
         return _die(
             ConfigError(
                 "Browser login needs Playwright, which is not installed.",
-                hint='Install it with: pip install "vtop-mcp[browser]" '
-                "&& playwright install chromium — or run `vtop login` and paste a JSESSIONID.",
+                hint=f"Install it with: {browser_login.INSTALL_COMMAND} "
+                "— or run `vtop login` and paste a JSESSIONID.",
             )
         )
     try:
@@ -275,7 +275,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     else:
         console.print("  [yellow]·[/] browser login unavailable (Playwright not installed)")
         console.print(
-            '    [dim]pip install "vtop-mcp\\[browser]" && playwright install chromium[/]\n'
+            f"    [dim]{escape(browser_login.INSTALL_COMMAND)}[/]\n"
             "    [dim]or use `vtop login` to paste a JSESSIONID instead[/]"
         )
     console.print(f"    [dim]session file: {Path(args.session).expanduser() if args.session else default_session_path()}[/]")

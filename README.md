@@ -1,237 +1,271 @@
 # vtop-mcp
 
-Ask your own VIT VTOP account real questions — **"what's my attendance in DBMS?"**,
-**"when is my CAT-2?"**, **"how many marks did I lose in Assessment 2?"** — from
-Claude, Cursor, or any MCP client, or straight from the terminal.
+**Your VIT VTOP account, as an MCP server and a CLI.**
 
-Reads are the point: attendance, timetable, marks, exams, fees, and all 116
-portal screens. **Writes are typed, previewed before they send, and audited** —
-see [Writes](#writes). There is no generic "submit anything" escape hatch, and an
-install can be made read-only with one flag.
+Ask an agent — or your terminal — the questions you actually have: *what's my
+attendance in DBMS? when is my CAT-2? how many marks did I lose in Assessment 2?
+am I debarred?* Then, when you mean it, file a leave request or a mess complaint
+without opening the portal.
 
 ```
-$ vtop attendance
-│ BMEE210L │ Mechatronics and Measurement Systems │      1/1 │ 100% │
-│ BMEE212L │ Quality Control and Improvement      │        — │    — │
-
 $ vtop today
+             THU · Winter Semester 2026-27
+┏━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━┓
+┃ day ┃ time        ┃ kind   ┃ course         ┃ venue  ┃
+┡━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━┩
 │ THU │ 08:00–08:50 │ THEORY │ BMEE409E (ETH) │ GDN120 │
 │ THU │ 10:00–10:50 │ THEORY │ BMEE212L (TH)  │ MB214  │
+│ THU │ 11:00–11:50 │ THEORY │ BMEE306L (TH)  │ MB218  │
+└─────┴─────────────┴────────┴────────────────┴────────┘
 ```
 
-## Install
+[![version](https://img.shields.io/badge/version-1.4.1-blue)](https://github.com/notdevank/vtop-mcp/releases)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11%2B-yellow)](pyproject.toml)
+[![mcp](https://img.shields.io/badge/MCP-24%20tools-purple)](src/vtop_mcp/mcp_server.py)
+[![tests](https://img.shields.io/badge/tests-169-brightgreen)](tests)
 
-Needs Python 3.11+.
+Unofficial. Not affiliated with or endorsed by VIT.
 
-```bash
-# recommended: an isolated tool install
-uv tool install "git+https://github.com/notdevank/vtop-mcp"
+---
 
-# or
-pipx install "git+https://github.com/notdevank/vtop-mcp"
-
-# or inside a virtualenv
-pip install "git+https://github.com/notdevank/vtop-mcp"
-```
-
-For the one-command login (below) add the browser extra:
+## Quick start
 
 ```bash
-uv tool install "vtop-mcp[browser]" --from "git+https://github.com/notdevank/vtop-mcp"
+# 1. install, with browser-assisted login
+uv tool install "vtop-mcp[browser] @ git+https://github.com/notdevank/vtop-mcp"
 playwright install chromium
-```
 
-## Connect your account
-
-VTOP protects its login with a CAPTCHA — sometimes an image, sometimes Google
-reCAPTCHA v3 — so no program can sign in for you. This tool does the honest
-thing instead: **you log in, it keeps the session.**
-
-```bash
+# 2. connect your account — a browser opens, you log in, done
 vtop login --browser
+
+# 3. wire it into your agent
+vtop mcp-config --client claude    # or cursor / dsh / generic
 ```
 
-A browser window opens on the VTOP login page. Log in normally, solve the
-CAPTCHA, and once the dashboard appears the session is captured and saved to
-your machine. That is the whole setup.
+No password is ever typed into this program. You sign in to VTOP normally, in a
+real browser, and it keeps the resulting session.
 
-If you would rather not install Playwright, `vtop login` (no flag) asks you to
-paste the `JSESSIONID` cookie from a logged-in tab instead.
-
-Check it anytime:
+<details>
+<summary>Other installs</summary>
 
 ```bash
-vtop status      # ● live  session age 4m
-vtop doctor      # portal reachable? which CAPTCHA is it serving?
+pipx install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
+pip install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
+
+# no browser extra — smaller install, paste a cookie instead
+uv tool install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
 ```
 
-VTOP sessions expire after a while. When one does, run `vtop login --browser`
-again — nothing else changes.
+Without the browser extra, `vtop login` asks you to paste the `JSESSIONID`
+cookie from a logged-in tab instead of opening a window.
 
-**Holding a session open.** VTOP forgets a session after a stretch of
-inactivity, so:
+</details>
 
-- the **MCP server** pings `/vtop/content` every 10 minutes for as long as it
-  runs (tune with `VTOP_KEEPALIVE_SECONDS`, `0` disables). It stays armed after
-  an expiry: run `vtop login --browser` and it resumes without a restart.
-- the **CLI** can do the same on demand: `vtop keep-alive` — useful before a long
-  agent session, or in a spare terminal.
+---
 
-Pings can't beat an absolute lifetime or a login somewhere else (VTOP keeps one
-session per account, so opening VTOP on your phone ends this one).
+## What you get
 
-## Use it from an agent
+### 24 MCP tools
 
-Print the exact config for your client:
+| area | tools |
+| --- | --- |
+| Session | `session_status`, `write_status` |
+| Grades | `cgpa`, `marks`, `grades` |
+| Courses | `courses`, `attendance`, `semesters`, `timetable` |
+| Schedule | `classes_today`, `week`, `exams`, `assignments`, `events` |
+| Money | `fees`, `library_dues`, `transfers` |
+| Records | `profile`, `feedback`, `proctor_message` |
+| Everything else | `list_screens`, `read_screen` |
+| Writes | `apply_leave`, `submit_mess_complaint` |
 
-```bash
-vtop mcp-config --client claude     # Claude Desktop
-vtop mcp-config --client cursor     # Cursor
-vtop mcp-config --client dsh        # DeepSeek Harness
-```
+`list_screens` returns the portal's own 116-item menu; `read_screen` reads any
+of them generically — label/value details, tables, and a text excerpt.
 
-The generic form is the usual MCP stdio stanza:
-
-```json
-{
-  "mcpServers": {
-    "vtop": {
-      "command": "/path/to/vtop-python",
-      "args": ["-m", "vtop_mcp.mcp_server"]
-    }
-  }
-}
-```
-
-`vtop mcp-config` fills in the right interpreter path for your install — copying
-it by hand from `which python` is the most common way this goes wrong.
-
-**21 read-only tools:** `session_status`, `cgpa`, `courses`, `attendance`,
-`semesters`, `timetable`, `classes_today`, `week`, `exams`, `marks`, `grades`,
-`profile`, `fees`, `library_dues`, `transfers`, `list_screens`, `read_screen`,
-`assignments`, `events`, `feedback`, `proctor_message`, plus `write_status` and
-`submit_mess_complaint`.
-
-If the session has expired, tools say so plainly and tell you to run
-`vtop login --browser`. An agent cannot re-authenticate, by design.
-
-## Commands
+### CLI
 
 | command | what it does |
 | --- | --- |
 | `vtop login [--browser]` | Connect (browser-assisted, or paste a cookie) |
-| `vtop status` / `vtop logout` / `vtop doctor` | Session state and diagnostics |
-| `vtop keep-alive [--minutes] [--count]` | Hold the session open with a periodic request |
-| `vtop cgpa` | CGPA, earned credits, credits required |
-| `vtop courses` | Current-semester courses with attendance |
-| `vtop attendance [--semester]` | Attended/total per course, %, debar status |
-| `vtop timetable [--semester]` | Slots, venues, faculty, credits |
-| `vtop week` / `vtop today [--day MON]` | Real class times |
-| `vtop exams [--semester]` | Dates, sessions, venues, seat numbers |
-| `vtop marks [--semester] [--detail]` | Every assessment with weightage |
-| `vtop grades` | Grade history by exam month, CGPA, credits |
+| `vtop status` · `logout` · `doctor` | Session state, diagnosis, write mode |
+| `vtop keep-alive [--minutes]` | Hold the session open |
+| `vtop cgpa` · `grades` | CGPA and full grade history by exam month |
+| `vtop marks [--semester] [--detail]` | Every assessment: max, weightage, scored |
+| `vtop courses` · `attendance [--semester]` | Attendance %, attended/total, debar status |
+| `vtop timetable` · `week` · `today [--day]` | Slots, venues, faculty, real class times |
+| `vtop exams [--semester]` | Exam dates, sessions, venues, seat numbers |
 | `vtop semesters` | Semester ids, newest first |
-| `vtop fees` / `vtop library` / `vtop transfers` | Money |
-| `vtop profile` | Profile fields |
-| `vtop screens` / `vtop screen <route>` | All 116 VTOP menu screens, read generically |
-| `vtop leave` / `vtop complaint` | Hostel writes — preview by default, `--confirm` to send |
-| `vtop assignments` / `vtop events` / `vtop feedback` / `vtop proctor` | The rest |
+| `vtop fees` · `library` · `transfers` | Receipts, dues, transfer setup |
+| `vtop profile` · `feedback` · `proctor` | Records |
+| `vtop assignments` · `events` | Deadlines and what's on |
+| `vtop screens` · `screen <route>` | All 116 portal screens |
+| `vtop leave` · `complaint` | Hostel writes — preview by default, `--confirm` to send |
 
-Every command takes `--json` for scripting. Add `--semester <id or label>` when
-you want a past term instead of the newest one.
+Every command takes `--json`. Add `--semester <id or label>` for a past term.
+
+---
 
 ## Writes
 
-Writes are **on by default**:
-it's your account. What they are not is silent:
+Writes are on, because it's your account. They are never silent:
 
 ```bash
-vtop complaint --text "Cold food at dinner" --file photo.jpg      # preview, sends nothing
-vtop complaint --text "Cold food at dinner" --file photo.jpg --confirm
-
 vtop leave --type HT1 --from 2026-12-12 --to 2026-12-14 \
-    --place Jaipur --reason "Family function"                     # preview
-vtop leave ... --confirm                                          # sends to your proctor
+    --place Jaipur --reason "Family function"
 ```
 
-Leave types are the portal's own codes: `WV` winter vacation, `HT1` home town,
-`EY1` emergency, `LG1` local guardian, `WP` with parent, `SV` summer vacation,
-`EP` official (gate/interview).
+```
+This would submit:
+  Apply for Home Town leave: 2026-12-12 08:00 → 2026-12-14 18:00 (Jaipur)
+  leaveCode HT1 — Home Town
+  visitingPlace Jaipur
+  ! This goes to your proctor for approval and is a real request.
 
-Every write follows the same four gates:
+  Nothing has been sent. Re-run with --confirm to send it.
+```
 
-1. **It can be switched off** — `--no-writes` per call, or
-   `VTOP_DISABLE_WRITES=1` for the whole install. (`VTOP_ALLOW_WRITES=1` forces
-   them back on and wins if both are set.)
-2. **Preview by default** — without `--confirm` you get exactly what would be
-   sent, and nothing leaves the machine.
-3. **Confirm to send** — the same command plus `--confirm`. An agent has to be
-   told to add that flag; it cannot wander into it.
-4. **Audit** — each real submission appends a line to
+Four rules, identical for every action:
+
+1. **Preview by default.** Without `--confirm`, nothing leaves the machine.
+2. **Confirm to send.** An agent has to be told to add that flag.
+3. **Audited.** Each real submission appends a line to
    `~/.local/state/vtop-mcp/writes.jsonl` (0600): what, when, how it ended.
+4. **Switchable off.** `--no-writes` per call, or `VTOP_DISABLE_WRITES=1` for the
+   whole install. (`VTOP_ALLOW_WRITES=1` forces them back on and wins if both
+   are set.)
 
-Available now:
+| action | command | notes |
+| --- | --- | --- |
+| Hostel leave | `vtop leave --type HT1 …` | Types: `WV` winter, `HT1` home town, `EY1` emergency, `LG1` local guardian, `WP` with parent, `SV` summer, `EP` official |
+| Mess complaint | `vtop complaint --text … --file …` | 200 characters, JPG/PNG/PDF up to 5 MB |
 
-| command | what it writes |
-| --- | --- |
-| `vtop leave --type … --from … --to … --place … --reason … [--confirm]` | Hostel leave request (home town, vacation, emergency…) |
-| `vtop complaint --text … --file … [--confirm]` | Hostel mess complaint (photo/PDF required, 200-char text cap) |
+Validation happens locally, the way the portal validates: dates that end before
+they start, unknown leave codes, oversized attachments and 201-character
+complaints are all refused *before* anything is sent.
 
-Deliberately **not** built: course registration, fee payment, leave approval
-chains, password changes. Each is either irreversible, financially binding, or
-has a multi-step approval that a scripted POST would silently skip. They stay as
-read-only screens (`vtop screen …`) until each one gets the same treatment the
-complaint got: its own action, its own validation, its own preview text.
+Deliberately not built: course registration, fee payment, password changes,
+transcript requests. Those cost money, a seat, or an irreversible change, and
+each has a confirmation chain a scripted POST would skip.
+
+---
+
+## Sessions
+
+VTOP holds the session server-side and forgets it after a stretch of inactivity,
+so this tool does two things about it:
+
+- **The MCP server keeps it warm.** A request every 10 minutes while it runs
+  (`VTOP_KEEPALIVE_SECONDS`, `0` disables). It stays armed after an expiry: run
+  `vtop login --browser` and it resumes without a restart.
+- **The CLI can too.** `vtop keep-alive` for a long agent session.
+
+What it can't beat: VTOP keeps one session per account, so opening VTOP on your
+phone ends this one. When that happens, every tool says so plainly.
+
+---
 
 ## How it works
 
-VTOP has no public API. This talks to the portal the way a browser does:
-cookies, `_csrf` tokens, and `authorizedID`, over plain HTTP — no browser
-needed after login.
+VTOP has no public API. This talks to the portal the way a browser does —
+cookies, `_csrf` tokens, `authorizedID` — over plain HTTP, with no browser needed
+after login.
 
-Two design rules worth knowing:
+Four decisions worth knowing:
 
-- **Expiry is a redirect.** A bounce to `/vtop/login` becomes a precise
-  "session expired" instead of an HTML parse error.
-- **Parsers are pinned to real markup.** Test fixtures are verbatim captures, so
-  a VTOP redesign fails a named test rather than silently returning wrong
-  numbers. Regenerate captures with `vtop capture`.
+**Login is not automated, on purpose.** The portal protects sign-in with a
+risk-selected CAPTCHA, sometimes Google reCAPTCHA v3, whose token only exists
+inside a real browser. `vtop login --browser` opens one, you solve it, and the
+session is harvested. `vtop doctor` tells you which challenge your IP is being
+served right now.
+
+**Expiry is a redirect.** A bounce to `/vtop/login` becomes a precise
+`SessionExpired`, not an HTML parse failure. Some endpoints re-render the login
+page with HTTP 200, so that's checked too.
+
+**Parsers are pinned to real markup.** Test fixtures are verbatim captures, so a
+VTOP redesign fails a named test instead of quietly returning wrong numbers.
+
+**There is no generic "POST anything" helper.** Each write knows its own fields,
+endpoint and validation, so a caller can't point it somewhere else.
+
+---
+
+## Coverage
+
+All **116** screens the portal publishes are reachable:
+
+| status | screens | how |
+| --- | ---: | --- |
+| typed (own parser + command) | 10 | `vtop marks`, `timetable`, `fees`… |
+| typed write | 2 | `vtop leave`, `vtop complaint` |
+| generic (tables + details) | 18 | `vtop screen <route>` |
+| form (needs a parameter) | 19 | readable; data appears after a choice |
+| action + form | 13 | readable; writes only where a typed action exists |
+| static / informational | 49 | `vtop screen` (text) |
+| not applicable to this account | 5 | portal reports nothing |
+
+Full route-by-route table: [docs/coverage.md](docs/coverage.md).
+
+---
 
 ## Security
 
-- Your password is never requested, stored, or sent by this program. Only the
-  session your browser created.
-- The session file lives in your OS state directory (`~/.local/state/vtop-mcp`
-  on Linux, `~/Library/Application Support` on macOS, `%LOCALAPPDATA%` on
-  Windows), is `0600`, and is written atomically.
+- **Your password is never requested, stored, or sent.** Only the session your
+  browser created.
+- The session file is `0600` in a `0700` directory, written atomically, in your
+  OS state dir (`~/.local/state/vtop-mcp` on Linux,
+  `~/Library/Application Support` on macOS, `%LOCALAPPDATA%` on Windows).
 - Logs redact cookies, CSRF tokens and `authorizedID`.
 - The generic screen reader masks any column labelled credential, password,
   secret, token or OTP — VTOP's Credentials screen really does return your
   default passwords in plaintext.
-- Requests are paced (`0.8 s` minimum) and never retried on auth failures.
-- Writes are previewed before they send, require `--confirm`, are recorded
-  locally in `writes.jsonl`, and can be disabled entirely with `--no-writes`.
+- Requests are paced (`0.8 s` minimum) and serialised; auth failures are never
+  retried.
+
+---
 
 ## Troubleshooting
 
 | symptom | fix |
 | --- | --- |
 | `● expired` | `vtop login --browser` (or leave `vtop keep-alive` running) |
-| `Browser login needs Playwright` | `pip install "vtop-mcp[browser]" && playwright install chromium` |
-| Logged in in the browser but it keeps asking | You may have logged in in a different browser profile — use the window this tool opened |
-| `VTOP served the login page instead of your account` | The cookie is stale; log in again |
-| Numbers look wrong or empty | `vtop capture` dumps raw HTML; the parsers report which shape changed |
-| On VIT Chennai / AP / Bhopal | `VTOP_BASE_URL=https://vtopcc.vit.ac.in` and `vtop login --base-url …`. Parsers are tuned for Vellore; expect rough edges. |
+| `Browser login needs Playwright` | `uv tool install "vtop-mcp[browser] @ git+https://github.com/notdevank/vtop-mcp" && playwright install chromium` |
+| No browser window appears | Run `vtop doctor`; set `VTOP_BROWSER_PATH` to a Chrome/Chromium/Helium binary |
+| `VTOP served the login page instead of your account` | The cookie is stale — log in again |
+| Numbers look wrong or empty | `vtop capture` dumps raw HTML; the failing test names the parser |
+| On VIT Chennai / AP / Bhopal | `VTOP_BASE_URL=https://vtopcc.vit.ac.in vtop login --browser`. Parsers are tuned for Vellore; expect rough edges |
 
-## Coverage
+---
 
-All 116 screens the portal publishes are reachable — 10 with purpose-built
-parsers, the rest through `vtop screen`. See [docs/coverage.md](docs/coverage.md).
+## Layout
 
-About 60 menu items are **actions** (registration, payments, leave requests).
-They are deliberately not automated: an agent-facing bridge that can mutate your
-academic record is a footgun.
+```
+src/vtop_mcp/
+  client.py        HTTP: hand-walked redirects, expiry detection, guarded writes
+  actions.py       typed write actions, one per real portal operation
+  writes.py        the four gates: enable/disable, preview, audit, validation
+  tokens.py        find _csrf / authorizedID in HTML and URLs
+  session.py       session persistence (0600, atomic, per-OS state dir)
+  endpoints.py     the one place that knows VTOP paths
+  menu.py          all 116 menu routes, extracted from the portal
+  keepalive.py     hold the session open
+  browser_login.py Playwright-assisted login
+  parsers/         pure HTML → models, no I/O
+  cli.py           the `vtop` command
+  mcp_server.py    the stdio MCP surface
+```
+
+## Development
+
+```bash
+uv venv && uv pip install -e ".[dev]"
+pytest -q                 # 169 tests, no network
+vtop capture              # refresh fixtures from the live portal
+```
+
+Bumping a release: `__version__` in `src/vtop_mcp/__init__.py` and `pyproject.toml`,
+then `uv build`, `git tag -a vX.Y.Z`, push.
 
 ## License
 
-MIT. Unofficial — not affiliated with or endorsed by VIT.
+[MIT](LICENSE).
