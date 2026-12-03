@@ -98,10 +98,22 @@ class Table:
         return bool(self.rows)
 
 
+def _inside_thead(row) -> bool:
+    parent = row.getparent()
+    return parent is not None and parent.tag == "thead"
+
+
 def _row_cells(row) -> tuple[list[str], bool]:
+    """Values of a row, and whether the row is a header.
+
+    VTOP is inconsistent: some tables use ``<th>``, others put plain ``<td>``
+    inside ``<thead>``. Both are headers.
+    """
     cells = row.xpath("./td|./th")
     values = [text(cell) for cell in cells]
-    all_headers = bool(cells) and all(cell.tag == "th" for cell in cells)
+    all_headers = bool(cells) and (
+        all(cell.tag == "th" for cell in cells) or _inside_thead(row)
+    )
     return values, all_headers
 
 

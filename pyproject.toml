@@ -5,6 +5,7 @@ description = "A local, read-only bridge to VIT VTOP (vtop.vit.ac.in)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "mcp>=2.0",
     "httpx>=0.28",
     "lxml>=5.2",
     "rich>=13.7",

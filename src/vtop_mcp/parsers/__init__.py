@@ -7,6 +7,7 @@ capture, which is how they stay honest when VTOP changes its markup.
 from __future__ import annotations
 
 from .assignments import parse_assignments
+from .attendance_detail import parse_attendance_detail
 from .cgpa import parse_cgpa
 from .courses import (
     overall_attendance,
@@ -16,6 +17,9 @@ from .courses import (
 )
 from .events import parse_events
 from .feedbacks import parse_feedbacks
+from .semesters import match_semester, parse_semesters, resolve_semester
+from .timetable import parse_timetable
+from .week import for_day, parse_week
 
 __all__ = [
     "parse_cgpa",
@@ -26,4 +30,11 @@ __all__ = [
     "parse_feedbacks",
     "overall_attendance",
     "under_threshold",
+    "parse_attendance_detail",
+    "parse_timetable",
+    "parse_semesters",
+    "parse_week",
+    "for_day",
+    "match_semester",
+    "resolve_semester",
 ]

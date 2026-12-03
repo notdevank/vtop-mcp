@@ -51,6 +51,76 @@ class CourseList:
 
 
 @dataclass(slots=True)
+class Semester:
+    id: str
+    label: str
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(slots=True)
+class TimetableEntry:
+    code: str
+    title: str
+    kind: str = ""
+    credits: str = ""
+    category: str = ""
+    class_group: str = ""
+    class_id: str = ""
+    slot: str = ""
+    venue: str = ""
+    faculty: str = ""
+
+    @property
+    def where(self) -> str:
+        return " · ".join(part for part in (self.slot, self.venue) if part)
+
+    def to_dict(self) -> dict:
+        payload = asdict(self)
+        payload["where"] = self.where
+        return payload
+
+
+@dataclass(slots=True)
+class Timetable:
+    semester: str | None = None
+    courses: list[TimetableEntry] = field(default_factory=list)
+    dropped: list[TimetableEntry] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "semester": self.semester,
+            "courses": [entry.to_dict() for entry in self.courses],
+            "dropped": [entry.to_dict() for entry in self.dropped],
+        }
+
+
+@dataclass(slots=True)
+class AttendanceRow:
+    code: str
+    title: str
+    kind: str = ""
+    class_id: str = ""
+    slot: str = ""
+    venue: str = ""
+    faculty: str = ""
+    attended: int | None = None
+    total: int | None = None
+    percent: float | None = None
+    debar: str = ""
+
+    @property
+    def percent_label(self) -> str:
+        return "—" if self.percent is None else f"{self.percent:g}%"
+
+    def to_dict(self) -> dict:
+        payload = asdict(self)
+        payload["percent_label"] = self.percent_label
+        return payload
+
+
+@dataclass(slots=True)
 class Assignment:
     course: str
     title: str

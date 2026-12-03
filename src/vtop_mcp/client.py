@@ -320,16 +320,29 @@ class VtopClient:
             "x": email.utils.formatdate(time.time(), usegmt=True),
         }
 
-    def fetch(self, endpoint: Endpoint) -> str:
-        """Fetch one endpoint and return its raw body, or raise a typed error."""
+    def fetch(self, endpoint: Endpoint, **overrides: str) -> str:
+        """Fetch one endpoint and return its raw body, or raise a typed error.
+
+        ``overrides`` are extra form fields and must be declared in
+        ``endpoint.params``; that guard turns a typo into a local error instead
+        of a puzzling empty response from the portal.
+        """
         self.require_session()
+        unknown = set(overrides) - set(endpoint.params)
+        if unknown:
+            raise ValueError(
+                f"{endpoint.name} does not accept {sorted(unknown)}; "
+                f"declared params: {list(endpoint.params)}"
+            )
         if endpoint.method == "GET":
             response = self._send("GET", endpoint.path)
         else:
+            body = self._dashboard_body()
+            body.update({key: str(value) for key, value in overrides.items()})
             response = self._send(
                 "POST",
                 endpoint.path,
-                data=self._dashboard_body(),
+                data=body,
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                     "X-Requested-With": "XMLHttpRequest",

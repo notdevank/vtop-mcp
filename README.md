@@ -11,6 +11,8 @@ vtop login      capture the browser session (one paste)
 vtop status     is that session still alive?
 vtop courses    current-semester courses + attendance
 vtop cgpa       CGPA and credits
+vtop today      today's classes, with times and rooms
+vtop week       the whole weekly timetable
 vtop events     scheduled events, with dates and organizers
 vtop capture    dump raw HTML so parsers can be written/revised
 ```
@@ -85,13 +87,34 @@ $ vtop status
 | `vtop endpoints` | List every route the client knows |
 | `vtop capture [--endpoint NAME] [--out DIR]` | Save raw responses to `captures/<ts>/` |
 | `vtop fetch NAME [--out FILE]` | Print one endpoint's raw body |
-| `vtop courses [--json] [--attendance]` | Courses + attendance table |
-| `vtop attendance [--json]` | Attendance, flagged under 75 % |
+| `vtop courses [--json] [--attendance]` | Dashboard view: courses + attendance remark |
+| `vtop semesters [--json]` | Semester ids and labels, newest first |
+| `vtop timetable [--semester] [--json]` | Registered courses with type, credits, slot, venue, faculty |
+| `vtop week [--semester] [--json]` | Weekly grid as real class times |
+| `vtop today [--day MON…SAT] [--json]` | One day's classes |
+| `vtop attendance [--semester] [--json]` | Attended/total per course, %, debar status |
 | `vtop cgpa [--json]` | CGPA, earned credits, credits required |
 | `vtop assignments [--json]` | Upcoming digital assignments |
 | `vtop events [--json]` | Scheduled events with dates and organizers |
 | `vtop feedback [--json]` | Recent feedback forms, pending ones flagged |
 | `vtop proctor` | Proctor message, if there is one |
+
+## MCP server
+
+The same client is exposed over stdio for an agent:
+
+```bash
+.venv/bin/python -m vtop_mcp.mcp_server
+```
+
+Twelve read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
+`semesters`, `timetable`, `classes_today`, `week`, `assignments`, `events`,
+`feedback`, `proctor_message`.
+
+Expected failures (expired session, changed markup) come back as `ToolError`,
+whose text the model actually reads — the SDK deliberately replaces arbitrary
+exceptions with "Error executing tool <name>", which would tell an agent
+nothing actionable.
 
 ## Layout
 
@@ -104,6 +127,7 @@ src/vtop_mcp/
   portal.py      unauthenticated look at the login challenge
   parsers/       pure HTML -> models, no I/O
   cli.py         the `vtop` command
+  mcp_server.py  stdio MCP surface over the same client
 ```
 
 Two invariants worth keeping:
@@ -128,11 +152,31 @@ Two invariants worth keeping:
 ## Status
 
 Working and verified against a live account: login, status, doctor, capture,
-fetch, cgpa, courses, attendance, assignments, events, feedback, proctor.
+fetch, cgpa, courses, semesters, timetable, week, today, attendance,
+assignments, events, feedback, proctor — and all of it over MCP too.
 
-Not yet: timetable, marks/CAT, grade history, exam schedule, semester
-selection — these need a `semesterSubId` and the corresponding page endpoints.
-`vtop capture` is the way those get added: dump first, parse second.
+Not yet: exam schedule (the endpoint exists but answers with the search form
+instead of results), marks/CAT, grade history. `vtop capture` is the way those
+get added: dump first, parse second.
+
+### Academic pages hide their data behind a `process*` route
+
+Semester selection is not an API call. Each academic page renders a form, and
+changing the select POSTs to a sibling route that returns the fragment:
+
+| page | data route |
+| --- | --- |
+| `/vtop/academics/common/StudentTimeTable` | `/vtop/processViewTimeTable` |
+| `/vtop/academics/common/StudentAttendance` | `/vtop/processViewStudentAttendance` |
+| `/vtop/academics/common/StudentExamSchedule` | `/vtop/examinations/doSearchExamScheduleForStudent` |
+
+The page is also where the **semester ids** come from (`VL20262705` =
+Winter Semester 2026-27), because the dashboard never exhales them. `vtop
+semesters` is just that page's `<select>`.
+
+The timetable's weekly grid is parsed into real clock times, including the
+separate 50-minute lab clock — that is what makes `vtop today` possible without
+guessing a slot table.
 
 ### The parsers are pinned to real markup
 

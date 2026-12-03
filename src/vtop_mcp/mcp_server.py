@@ -1,0 +1,267 @@
+"""The MCP surface: eight read-only tools over the VTOP client.
+
+Runs over stdio, so **nothing may print to stdout** — stdout is the JSON-RPC
+channel. All logging goes to stderr.
+
+The session is loaded once and reused. If a call comes back ``SessionExpired``
+the client is dropped and the session file is re-read once: that is what makes
+"run `vtop login` again" take effect without restarting the server.
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+import threading
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from . import endpoints as ep
+from .client import VtopClient
+from .errors import SessionExpired, VtopError
+from .parsers import (
+    for_day,
+    overall_attendance,
+    parse_assignments,
+    parse_attendance_detail,
+    parse_cgpa,
+    parse_courses,
+    parse_events,
+    parse_feedbacks,
+    parse_semesters,
+    parse_timetable,
+    parse_week,
+    resolve_semester,
+    under_threshold,
+)
+from .parsers.html import document, text as flatten
+from .session import Session
+from .tokens import mask
+
+# stdout belongs to the protocol; stderr is ours.
+logging.basicConfig(
+    stream=sys.stderr,
+    level=logging.WARNING,
+    format="%(levelname)s %(name)s: %(message)s",
+)
+
+server = MCPServer(
+    name="vtop",
+    title="VIT VTOP",
+    version="0.1.0",
+    instructions=(
+        "Read-only access to the student's own VIT VTOP account. Data covers the "
+        "current semester: CGPA and credits, courses with attendance, upcoming "
+        "assignments, scheduled events, feedback forms, and the proctor message. "
+        "If a tool reports an expired session, the user must run `vtop login` in "
+        "a terminal; you cannot re-authenticate."
+    ),
+)
+
+_client: VtopClient | None = None
+_lock = threading.Lock()
+
+
+def _client_or_raise() -> VtopClient:
+    global _client
+    with _lock:
+        if _client is None:
+            _client = VtopClient(session=Session.load())
+        return _client
+
+
+def _reset_client() -> None:
+    global _client
+    with _lock:
+        if _client is not None:
+            _client.close()
+            _client = None
+
+
+def _as_tool_error(error: VtopError) -> ToolError:
+    """ToolError is the one exception whose message the model actually reads."""
+    message = f"{error} {('— ' + error.hint) if error.hint else ''}".strip()
+    return ToolError(message)
+
+
+def _call(operation):
+    """Run ``operation(client)``, healing a stale client once, mapping errors."""
+    try:
+        return operation(_client_or_raise())
+    except SessionExpired:
+        # The session file may have been refreshed by `vtop login` since we
+        # loaded it, so re-read it once before giving up.
+        _reset_client()
+        try:
+            return operation(_client_or_raise())
+        except VtopError as error:
+            raise _as_tool_error(error) from error
+    except VtopError as error:
+        raise _as_tool_error(error) from error
+
+
+def _semester(client: VtopClient, requested: str | None = None):
+    """Newest semester, or the one the caller named."""
+    options = parse_semesters(client.fetch(ep.TIMETABLE_PAGE))
+    return resolve_semester(options, requested, None)
+
+
+# --------------------------------------------------------------------- tools
+@server.tool(description="Whether the saved VTOP session still works, and its age.")
+def session_status() -> dict:
+    client = _client_or_raise()
+    session = client.require_session()
+    alive = client.liveness()
+    return {
+        "live": alive,
+        "age": session.describe_age(),
+        "authorized_id": mask(session.authorized_id),
+        "hint": "" if alive else "Run `vtop login` in a terminal to capture a fresh session.",
+    }
+
+
+@server.tool(description="Current CGPA, earned credits, credits required, placement remark.")
+def cgpa() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_cgpa(client.fetch(ep.CGPA_CREDITS)).to_dict()
+
+    return _call(operation)
+
+
+@server.tool(description="Registered courses for the current semester, with type and attendance %.")
+def courses() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_courses(client.fetch(ep.COURSE_DETAILS)).to_dict()
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "Attendance per course for a semester: attended/total classes, percentage, "
+        "debar status, plus the courses below a threshold (default 75%)."
+    )
+)
+def attendance(threshold: float = 75.0, semester: str | None = None) -> dict:
+    def operation(client: VtopClient) -> dict:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        rows = parse_attendance_detail(
+            client.fetch(ep.ATTENDANCE_DETAIL, semesterSubId=chosen.id)
+        )
+        marked = [row for row in rows if row.percent is not None]
+        risky = [row for row in marked if row.percent is not None and row.percent < threshold]
+        return {
+            "semester": chosen.label,
+            "threshold": threshold,
+            "marked_courses": len(marked),
+            "unmarked_courses": len(rows) - len(marked),
+            "below_threshold": [row.to_dict() for row in risky],
+            "courses": [row.to_dict() for row in rows],
+        }
+
+    return _call(operation)
+
+
+@server.tool(description="Semester ids and labels, newest first.")
+def semesters() -> list[dict]:
+    def operation(client: VtopClient) -> list[dict]:
+        return [semester.to_dict() for semester in parse_semesters(client.fetch(ep.TIMETABLE_PAGE))]
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "Registered courses for a semester with course type, credits, slot, venue "
+        "and faculty. Defaults to the newest semester."
+    )
+)
+def timetable(semester: str | None = None) -> dict:
+    def operation(client: VtopClient) -> dict:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        body = client.fetch(ep.TIMETABLE, semesterSubId=chosen.id)
+        return parse_timetable(body, semester=chosen.label).to_dict()
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "Class times for one weekday (MON…SAT), from the weekly timetable grid. "
+        "day defaults to today."
+    )
+)
+def classes_today(day: str | None = None, semester: str | None = None) -> list[dict]:
+    import datetime as _dt
+
+    def operation(client: VtopClient) -> list[dict]:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        slots = parse_week(client.fetch(ep.TIMETABLE, semesterSubId=chosen.id))
+        wanted = (day or _dt.date.today().strftime("%a")).upper()[:3]
+        return [slot.to_dict() for slot in for_day(slots, wanted)]
+
+    return _call(operation)
+
+
+@server.tool(description="Every scheduled class in the week: day, time, course, venue.")
+def week(semester: str | None = None) -> list[dict]:
+    def operation(client: VtopClient) -> list[dict]:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        slots = parse_week(client.fetch(ep.TIMETABLE, semesterSubId=chosen.id))
+        return [slot.to_dict() for slot in slots]
+
+    return _call(operation)
+
+
+@server.tool(description="Upcoming digital assignments with their last dates.")
+def assignments() -> list[dict]:
+    def operation(client: VtopClient) -> list[dict]:
+        return [row.to_dict() for row in parse_assignments(client.fetch(ep.ASSIGNMENTS))]
+
+    return _call(operation)
+
+
+@server.tool(description="Scheduled events with dates, category and organizer.")
+def events() -> list[dict]:
+    def operation(client: VtopClient) -> list[dict]:
+        return [row.to_dict() for row in parse_events(client.fetch(ep.EVENTS))]
+
+    return _call(operation)
+
+
+@server.tool(description="Recent feedback forms and whether each is still pending.")
+def feedback() -> list[dict]:
+    def operation(client: VtopClient) -> list[dict]:
+        return [row.to_dict() for row in parse_feedbacks(client.fetch(ep.FEEDBACKS))]
+
+    return _call(operation)
+
+
+@server.tool(description="Proctor message shown on the dashboard, if there is one.")
+def proctor_message() -> dict:
+    def operation(client: VtopClient) -> dict:
+        body = client.fetch(ep.PROCTOR_MESSAGE)
+        message = flatten(document(body)) if body.strip() else ""
+        return {"message": message, "present": bool(message)}
+
+    return _call(operation)
+
+
+def main() -> None:
+    try:
+        server.run(transport="stdio")
+    finally:
+        _reset_client()
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

@@ -23,6 +23,7 @@ class Endpoint:
     kind: str = "dashboard"
     description: str = ""
     allow_empty: bool = False
+    params: tuple[str, ...] = ()
 
 
 # --- session / navigation ---------------------------------------------------
@@ -75,6 +76,46 @@ PROCTOR_MESSAGE = Endpoint(
 )
 
 
+# --- academic pages + their data fragments --------------------------------
+# Each page renders a form; selecting a semester POSTs to a sibling
+# ``process*`` route that returns the actual fragment. The page is also the
+# source of the semester list, so it is fetched once per lookup.
+TIMETABLE_PAGE = Endpoint(
+    name="timetable_page",
+    path="/vtop/academics/common/StudentTimeTable",
+    kind="page",
+    description="Timetable form; carries the semester options.",
+    params=("semesterSubId",),
+)
+TIMETABLE = Endpoint(
+    name="timetable",
+    path="/vtop/processViewTimeTable",
+    kind="fragment",
+    description="Registered courses with slots, venues and faculty for one semester.",
+    params=("semesterSubId",),
+)
+ATTENDANCE_PAGE = Endpoint(
+    name="attendance_page",
+    path="/vtop/academics/common/StudentAttendance",
+    kind="page",
+    description="Attendance form; carries the semester options.",
+    params=("semesterSubId",),
+)
+ATTENDANCE_DETAIL = Endpoint(
+    name="attendance_detail",
+    path="/vtop/processViewStudentAttendance",
+    kind="fragment",
+    description="Per-course attended/total classes, percentage and debar status.",
+    params=("semesterSubId",),
+)
+EXAM_SCHEDULE = Endpoint(
+    name="exam_schedule",
+    path="/vtop/examinations/doSearchExamScheduleForStudent",
+    kind="page",
+    description="Exam schedule search form.",
+    params=("semesterSubId",),
+)
+
 ENDPOINTS: dict[str, Endpoint] = {
     endpoint.name: endpoint
     for endpoint in (
@@ -86,6 +127,11 @@ ENDPOINTS: dict[str, Endpoint] = {
         EVENTS,
         FEEDBACKS,
         PROCTOR_MESSAGE,
+        TIMETABLE_PAGE,
+        TIMETABLE,
+        ATTENDANCE_PAGE,
+        ATTENDANCE_DETAIL,
+        EXAM_SCHEDULE,
     )
 }
 

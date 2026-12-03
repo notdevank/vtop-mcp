@@ -14,6 +14,7 @@ import json
 import logging
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 from rich.console import Console
@@ -28,8 +29,14 @@ from .parsers import (
     parse_assignments,
     parse_cgpa,
     parse_courses,
+    parse_attendance_detail,
     parse_events,
     parse_feedbacks,
+    parse_semesters,
+    for_day,
+    parse_timetable,
+    parse_week,
+    resolve_semester,
     under_threshold,
 )
 from .parsers.html import document, text as flatten
@@ -37,7 +44,10 @@ from .portal import describe, discover_login_challenge
 from .session import Session, default_session_path
 from .tokens import mask
 
-console = Console(stderr=False)
+# When piped (CI, a log, this tool's own output) rich assumes 80 columns and
+# starts breaking inside words. A wider floor keeps captured output readable
+# without changing anything for an interactive terminal.
+console = Console(stderr=False, width=None if sys.stdout.isatty() else 120)
 error_console = Console(stderr=True)
 
 ATTENDANCE_WARN = 75.0
@@ -360,19 +370,207 @@ def cmd_courses(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_semesters(args: argparse.Namespace) -> int:
+    try:
+        options = parse_semesters(_fetch_body(args, ep.TIMETABLE_PAGE))
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump([semester.to_dict() for semester in options], sys.stdout, indent=2)
+        print()
+        return 0
+
+    table = Table(title="Semesters", header_style="bold")
+    table.add_column("id")
+    table.add_column("label")
+    table.add_column("", style="dim")
+    for index, semester in enumerate(options):
+        table.add_row(semester.id, semester.label, "current" if index == 0 else "")
+    console.print(table)
+    return 0
+
+
+def cmd_timetable(args: argparse.Namespace) -> int:
+    try:
+        chosen, _ = _choose_semester(args, ep.TIMETABLE_PAGE)
+        if chosen is None:
+            error_console.print("[red]VTOP listed no semesters to choose from.[/]")
+            return 1
+        body = _fetch_body(args, ep.TIMETABLE, semesterSubId=chosen.id)
+        timetable = parse_timetable(body, semester=chosen.label)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    if args.json:
+        json.dump(timetable.to_dict(), sys.stdout, indent=2)
+        print()
+        return 0
+
+    table = Table(title=f"Registered courses · {timetable.semester}", header_style="bold")
+    table.add_column("code")
+    table.add_column("course", overflow="fold")
+    table.add_column("kind", style="dim")
+    table.add_column("L-T-P-J-C", style="dim")
+    table.add_column("slot · venue")
+    table.add_column("faculty", style="dim", overflow="fold")
+    for entry in timetable.courses:
+        table.add_row(
+            entry.code or "—",
+            entry.title,
+            entry.kind,
+            entry.credits,
+            entry.where or "—",
+            entry.faculty,
+        )
+    console.print(table)
+    if timetable.dropped:
+        console.print(
+            "  [dim]dropped:[/] "
+            + ", ".join(sorted({entry.code for entry in timetable.dropped}))
+        )
+    return 0
+
+
 def cmd_attendance(args: argparse.Namespace) -> int:
-    args.attendance = True
-    return cmd_courses(args)
+    try:
+        chosen, _ = _choose_semester(args, ep.ATTENDANCE_PAGE)
+        if chosen is None:
+            error_console.print("[red]VTOP listed no semesters to choose from.[/]")
+            return 1
+        body = _fetch_body(args, ep.ATTENDANCE_DETAIL, semesterSubId=chosen.id)
+        rows = parse_attendance_detail(body)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    if args.json:
+        json.dump([row.to_dict() for row in rows], sys.stdout, indent=2)
+        print()
+        return 0
+
+    scored = [row for row in rows if row.percent is not None]
+    ordered = sorted(scored, key=lambda row: row.percent) + [
+        row for row in rows if row.percent is None
+    ]
+
+    table = Table(title=f"Attendance · {chosen.label}", header_style="bold")
+    table.add_column("code")
+    table.add_column("course", overflow="fold")
+    table.add_column("attended", justify="right")
+    table.add_column("%", justify="right")
+    table.add_column("debar", style="dim")
+    for row in ordered:
+        attended = "—" if row.attended is None else f"{row.attended}/{row.total}"
+        style = "dim" if row.percent is None else _attendance_style(row.percent)
+        table.add_row(
+            row.code or "—",
+            row.title,
+            attended,
+            f"[{style}]{row.percent_label}[/]",
+            row.debar if row.debar not in {"", "-"} else "",
+        )
+    console.print(table)
+
+    classified = [row for row in rows if row.percent is not None]
+    risky = [row for row in classified if row.percent is not None and row.percent < ATTENDANCE_WARN]
+    if risky:
+        console.print(
+            f"  [bold red]{len(risky)}[/] below {ATTENDANCE_WARN:g}%: "
+            + ", ".join(row.code or row.title for row in risky)
+        )
+    else:
+        console.print(f"  [green]Every marked course is at or above {ATTENDANCE_WARN:g}%.[/]")
+    unmarked = len(rows) - len(classified)
+    if unmarked:
+        console.print(f"  [dim]{unmarked} course(s) have no classes marked yet.[/]")
+    return 0
 
 
 
-def _fetch_body(args: argparse.Namespace, endpoint) -> str:
+def _fetch_body(args: argparse.Namespace, endpoint, **overrides: str) -> str:
     """Load the session, fetch one endpoint, always close the client."""
     client = _load_client(args)
     try:
-        return client.fetch(endpoint)
+        return client.fetch(endpoint, **overrides)
     finally:
         client.close()
+
+
+def _choose_semester(args: argparse.Namespace, page_endpoint):
+    """Read the semester list off an academic page and pick one.
+
+    Academic pages render the full history newest-first, so the default is the
+    first option and `--semester` overrides it by id or label.
+    """
+    options = parse_semesters(_fetch_body(args, page_endpoint))
+    return resolve_semester(options, getattr(args, "semester", None), None), options
+
+
+def _weekly_slots(args: argparse.Namespace):
+    """Fetch the newest semester's timetable and turn its grid into slots."""
+    chosen, _ = _choose_semester(args, ep.TIMETABLE_PAGE)
+    if chosen is None:
+        raise LookupError("VTOP listed no semesters to choose from.")
+    body = _fetch_body(args, ep.TIMETABLE, semesterSubId=chosen.id)
+    return chosen, parse_week(body)
+
+
+def _print_slots(chosen, slots, title: str) -> None:
+    if not slots:
+        console.print(f"[dim]{title}: no classes.[/]")
+        return
+    table = Table(title=f"{title} · {chosen.label}", header_style="bold")
+    table.add_column("day", style="bold")
+    table.add_column("time", no_wrap=True)
+    table.add_column("kind", style="dim")
+    table.add_column("course")
+    table.add_column("venue", style="dim")
+    for slot in slots:
+        table.add_row(slot.day, f"{slot.start}–{slot.end}", slot.kind, slot.label, slot.venue or "—")
+    console.print(table)
+
+
+def cmd_week(args: argparse.Namespace) -> int:
+    try:
+        chosen, slots = _weekly_slots(args)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    if args.json:
+        json.dump([slot.to_dict() for slot in slots], sys.stdout, indent=2)
+        print()
+        return 0
+    _print_slots(chosen, slots, "Week")
+    return 0
+
+
+def cmd_today(args: argparse.Namespace) -> int:
+    try:
+        chosen, slots = _weekly_slots(args)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    day = args.day.upper()[:3] if args.day else datetime.now().strftime("%a").upper()[:3]
+    todays = for_day(slots, day)
+
+    if args.json:
+        json.dump([slot.to_dict() for slot in todays], sys.stdout, indent=2)
+        print()
+        return 0
+    _print_slots(chosen, todays, f"{day}")
+    return 0
 
 
 def cmd_assignments(args: argparse.Namespace) -> int:
@@ -514,9 +712,30 @@ def build_parser() -> argparse.ArgumentParser:
     courses.add_argument("--attendance", action="store_true", help="also flag courses under 75%%")
     courses.set_defaults(func=cmd_courses)
 
-    attendance = sub.add_parser("attendance", help="attendance only, flagged")
+    semesters = sub.add_parser("semesters", help="semester ids, newest first")
+    semesters.add_argument("--json", action="store_true")
+    semesters.set_defaults(func=cmd_semesters)
+
+    timetable = sub.add_parser("timetable", help="registered courses with slots and venues")
+    timetable.add_argument("--semester", help="semester id or label (default: newest)")
+    timetable.add_argument("--json", action="store_true")
+    timetable.set_defaults(func=cmd_timetable)
+
+    attendance = sub.add_parser("attendance", help="attended/total per course, with debar status")
+    attendance.add_argument("--semester", help="semester id or label (default: newest)")
     attendance.add_argument("--json", action="store_true")
     attendance.set_defaults(func=cmd_attendance)
+
+    week = sub.add_parser("week", help="every class in the week, with times")
+    week.add_argument("--semester", help="semester id or label (default: newest)")
+    week.add_argument("--json", action="store_true")
+    week.set_defaults(func=cmd_week)
+
+    today = sub.add_parser("today", help="today's classes")
+    today.add_argument("--day", help="override the weekday (MON…SAT)")
+    today.add_argument("--semester", help="semester id or label (default: newest)")
+    today.add_argument("--json", action="store_true")
+    today.set_defaults(func=cmd_today)
 
     assignments = sub.add_parser("assignments", help="upcoming digital assignments")
     assignments.add_argument("--json", action="store_true")
