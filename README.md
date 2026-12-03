@@ -5,8 +5,9 @@ Ask your own VIT VTOP account real questions — **"what's my attendance in DBMS
 Claude, Cursor, or any MCP client, or straight from the terminal.
 
 Reads are the point: attendance, timetable, marks, exams, fees, and all 116
-portal screens. **Writes are opt-in, typed, two-step, and audited** — see
-[Writes](#writes-opt-in). There is no generic "submit anything" escape hatch.
+portal screens. **Writes are typed, previewed before they send, and audited** —
+see [Writes](#writes). There is no generic "submit anything" escape hatch, and an
+install can be made read-only with one flag.
 
 ```
 $ vtop attendance
@@ -138,22 +139,24 @@ If the session has expired, tools say so plainly and tell you to run
 Every command takes `--json` for scripting. Add `--semester <id or label>` when
 you want a past term instead of the newest one.
 
-## Writes (opt-in)
+## Writes
 
-Writes are **off by default**. A fresh install — and any agent wired to it — can
-only read until you decide otherwise:
+Writes are **on by default**:
+it's your account. What they are not is silent:
 
 ```bash
-vtop --allow-writes complaint --text "Cold food at dinner" --file photo.jpg
-# or: VTOP_ALLOW_WRITES=1 vtop complaint ...
+vtop complaint --text "Cold food at dinner" --file photo.jpg        # preview, sends nothing
+vtop complaint --text "Cold food at dinner" --file photo.jpg --confirm   # sends
 ```
 
 Every write follows the same four gates:
 
-1. **Opt-in** — `--allow-writes` per call, or `VTOP_ALLOW_WRITES=1` for a session.
-2. **Preview** — without `--confirm` you get exactly what would be sent, and
-   nothing leaves the machine.
-3. **Confirm** — the same command plus `--confirm` submits. An agent has to be
+1. **It can be switched off** — `--no-writes` per call, or
+   `VTOP_DISABLE_WRITES=1` for the whole install. (`VTOP_ALLOW_WRITES=1` forces
+   them back on and wins if both are set.)
+2. **Preview by default** — without `--confirm` you get exactly what would be
+   sent, and nothing leaves the machine.
+3. **Confirm to send** — the same command plus `--confirm`. An agent has to be
    told to add that flag; it cannot wander into it.
 4. **Audit** — each real submission appends a line to
    `~/.local/state/vtop-mcp/writes.jsonl` (0600): what, when, how it ended.
@@ -196,8 +199,8 @@ Two design rules worth knowing:
   secret, token or OTP — VTOP's Credentials screen really does return your
   default passwords in plaintext.
 - Requests are paced (`0.8 s` minimum) and never retried on auth failures.
-- Writes cannot be reached without `--allow-writes`, are previewed before they
-  send, and are recorded locally in `writes.jsonl`.
+- Writes are previewed before they send, require `--confirm`, are recorded
+  locally in `writes.jsonl`, and can be disabled entirely with `--no-writes`.
 
 ## Troubleshooting
 

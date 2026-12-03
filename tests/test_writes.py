@@ -51,10 +51,24 @@ def _client(handler) -> VtopClient:
 def _isolated_state(tmp_path, monkeypatch):
     monkeypatch.setenv("VTOP_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.delenv(writes.ALLOW_ENV, raising=False)
+    monkeypatch.delenv(writes.DISALLOW_ENV, raising=False)
 
 
 # ------------------------------------------------------------------ gate one
-def test_writes_are_off_by_default(attachment, recorded):
+def test_writes_are_on_by_default(attachment, recorded):
+    calls, handler = recorded
+    client = _client(handler)
+    try:
+        result = actions.submit_mess_complaint(client, "cold food", str(attachment), confirm=False)
+    finally:
+        client.close()
+    assert writes.enabled() is True
+    assert result["requires_confirmation"] is True
+    assert calls == []  # preview only
+
+
+def test_an_install_can_be_made_read_only(monkeypatch, attachment, recorded):
+    monkeypatch.setenv(writes.DISALLOW_ENV, "1")
     calls, handler = recorded
     client = _client(handler)
     with pytest.raises(writes.WritesDisabled):
@@ -63,15 +77,9 @@ def test_writes_are_off_by_default(attachment, recorded):
     assert calls == []
 
 
-def test_enabling_is_explicit(monkeypatch, attachment, recorded):
+def test_explicit_allow_beats_disable(monkeypatch):
+    monkeypatch.setenv(writes.DISALLOW_ENV, "1")
     monkeypatch.setenv(writes.ALLOW_ENV, "1")
-    calls, handler = recorded
-    client = _client(handler)
-    try:
-        result = actions.submit_mess_complaint(client, "cold food", str(attachment), confirm=False)
-    finally:
-        client.close()
-    assert result["requires_confirmation"] is True
     assert writes.enabled() is True
 
 
@@ -221,7 +229,8 @@ def test_oversized_attachment_is_refused(monkeypatch, attachment, recorded):
 def test_write_status_tool_reports_the_gate(monkeypatch):
     from vtop_mcp.mcp_server import write_status
 
+    monkeypatch.delenv(writes.DISALLOW_ENV, raising=False)
     monkeypatch.delenv(writes.ALLOW_ENV, raising=False)
-    assert write_status()["writes_enabled"] is False
-    monkeypatch.setenv(writes.ALLOW_ENV, "1")
     assert write_status()["writes_enabled"] is True
+    monkeypatch.setenv(writes.DISALLOW_ENV, "1")
+    assert write_status()["writes_enabled"] is False

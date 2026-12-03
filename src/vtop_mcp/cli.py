@@ -265,6 +265,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         if challenge.sitekey:
             console.print(f"    [dim]reCAPTCHA sitekey {challenge.sitekey}[/]")
 
+    if writes.enabled():
+        console.print(f"  [green]✓[/] writes enabled [dim](disable with --no-writes or {writes.DISALLOW_ENV}=1)[/]")
+    else:
+        console.print(f"  [yellow]·[/] read-only ({writes.DISALLOW_ENV} is set)")
+
     if browser_login.available():
         console.print("  [green]✓[/] browser login available")
     else:
@@ -1185,9 +1190,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true", help="log HTTP traffic")
     parser.add_argument("--version", action="version", version=f"vtop-mcp {__version__}")
     parser.add_argument(
+        "--no-writes",
+        action="store_true",
+        help="make this invocation read-only (same as VTOP_DISABLE_WRITES=1)",
+    )
+    parser.add_argument(
         "--allow-writes",
         action="store_true",
-        help="enable the write commands for this invocation (same as VTOP_ALLOW_WRITES=1)",
+        help="deprecated: writes are on by default; kept for existing scripts",
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1267,7 +1277,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     complaint = sub.add_parser(
         "complaint",
-        help="file a hostel mess complaint (needs --allow-writes; previews unless --confirm)",
+        help="file a hostel mess complaint (previews unless --confirm)",
     )
     complaint.add_argument("--text", required=True, help="complaint text (max 200 characters)")
     complaint.add_argument("--file", required=True, help="JPG, PNG or PDF to attach (max 5 MB)")
@@ -1346,6 +1356,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if getattr(args, "allow_writes", False):
         os.environ[writes.ALLOW_ENV] = "1"
+    if getattr(args, "no_writes", False):
+        os.environ[writes.DISALLOW_ENV] = "1"
     _setup_logging(args.verbose)
     try:
         return int(args.func(args))

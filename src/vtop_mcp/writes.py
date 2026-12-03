@@ -5,8 +5,10 @@ mis-fired write files a real complaint, drops a real course, or pays a real fee.
 
 So every write here goes through the same four gates:
 
-1. **Opt-in.** Nothing runs unless ``VTOP_ALLOW_WRITES=1`` (CLI: ``--allow-writes``).
-   A stranger who installs this to read attendance has no write surface at all.
+1. **A switch that can be turned off.** Writes are enabled by default because
+   this is your account and your tool; ``VTOP_DISABLE_WRITES=1`` (CLI:
+   ``--no-writes``) makes the whole install read-only, and ``VTOP_ALLOW_WRITES=1``
+   overrides it back on.
 2. **Preview first.** Calling without ``confirm=True`` returns exactly what would
    be sent and touches nothing.
 3. **Explicit confirmation.** The same call, repeated with ``confirm=True``, is
@@ -30,7 +32,8 @@ from pathlib import Path
 from .errors import ConfigError, VtopError
 from .session import state_dir
 
-ALLOW_ENV = "VTOP_ALLOW_WRITES"
+ALLOW_ENV = "VTOP_ALLOW_WRITES"  # legacy opt-in; still honoured
+DISALLOW_ENV = "VTOP_DISABLE_WRITES"  # read-only install
 MAX_COMPLAINT_CHARS = 200
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 ALLOWED_UPLOAD_SUFFIXES = {
@@ -42,11 +45,11 @@ ALLOWED_UPLOAD_SUFFIXES = {
 
 
 class WritesDisabled(VtopError):
-    """A write was attempted without opting in."""
+    """A write was attempted on an installation that opted out."""
 
     default_hint = (
-        f"Writes are off by default. Set {ALLOW_ENV}=1 (or pass --allow-writes) "
-        "if you really want this account to be writable from here."
+        f"This install is read-only because {DISALLOW_ENV} is set (or --no-writes "
+        "was passed). Unset it to allow writes."
     )
 
 
@@ -78,8 +81,21 @@ class Preview:
         }
 
 
+def _truthy(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def enabled() -> bool:
-    return os.environ.get(ALLOW_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+    """Writes are on unless this install explicitly opted out.
+
+    ``VTOP_ALLOW_WRITES`` still forces them on (it predates the default flip and
+    some scripts set it), and wins if both are set.
+    """
+    if _truthy(os.environ.get(ALLOW_ENV)):
+        return True
+    if _truthy(os.environ.get(DISALLOW_ENV)):
+        return False
+    return True
 
 
 def require_enabled() -> None:
