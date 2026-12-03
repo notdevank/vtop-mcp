@@ -33,6 +33,8 @@ EXPECTED_TOOLS = {
     "read_screen",
     "library_dues",
     "transfers",
+    "submit_mess_complaint",
+    "write_status",
     "cgpa",
     "courses",
     "attendance",

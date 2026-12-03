@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import __version__
+from . import actions, writes
 from . import endpoints as ep
 from . import menu as vtop_menu
 from .client import VtopClient
@@ -353,6 +354,30 @@ def transfers() -> dict:
         return parse_online_transfers(client.fetch_route("finance/getOnlineTransfer"))
 
     return _call(operation)
+
+
+@server.tool(
+    description=(
+        "File a hostel mess complaint. Two-step: call without confirm to get a "
+        "preview of exactly what would be sent, then call again with confirm=true. "
+        "Requires the server to run with VTOP_ALLOW_WRITES=1."
+    )
+)
+def submit_mess_complaint(text: str, file_path: str, confirm: bool = False) -> dict:
+    def operation(client: VtopClient) -> dict:
+        return actions.submit_mess_complaint(client, text, file_path, confirm=confirm)
+
+    return _call(operation)
+
+
+@server.tool(description="Whether writes are enabled for this installation, and where they are audited.")
+def write_status() -> dict:
+    return {
+        "writes_enabled": writes.enabled(),
+        "audit_log": str(writes.audit_path()),
+        "available_writes": ["submit_mess_complaint"],
+        "hint": "" if writes.enabled() else "Set VTOP_ALLOW_WRITES=1 to enable writes.",
+    }
 
 
 @server.tool(description="Upcoming digital assignments with their last dates.")

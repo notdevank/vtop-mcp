@@ -22,7 +22,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from . import browser_login
+from . import actions, browser_login
+from . import writes
 from . import endpoints as ep
 from . import menu
 from . import __version__
@@ -672,6 +673,41 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_complaint(args: argparse.Namespace) -> int:
+    """File a mess complaint. Prints the preview unless --confirm is passed."""
+    base_url = None
+    try:
+        client = _load_client(args)
+        base_url = client.base_url
+        result = actions.submit_mess_complaint(
+            client, args.text, args.file, confirm=args.confirm
+        )
+    except VtopError as error:
+        return _die(error)
+    finally:
+        try:
+            client.close()
+        except Exception:  # pragma: no cover
+            pass
+
+    if not result.get("sent"):
+        console.print("[bold]This would submit:[/]")
+        console.print(f"  {escape(result['summary'])}")
+        for key, value in result["fields"].items():
+            console.print(f"  [dim]{key}[/] {escape(str(value))}")
+        for warning in result["warnings"]:
+            console.print(f"  [yellow]![/] {escape(warning)}")
+        console.print("\n  [dim]Nothing has been sent. Re-run with --confirm to file it.[/]")
+        return 0
+
+    mark = "[bold green]✓[/]" if result["likely_success"] else "[bold yellow]?[/]"
+    console.print(f"{mark} submitted (HTTP {result['status']})")
+    if result["response_excerpt"]:
+        console.print(f"  [dim]{escape(result['response_excerpt'][:200])}[/]")
+    console.print(f"  [dim]logged to {writes.audit_path()}[/]")
+    return 0 if result["likely_success"] else 1
+
+
 def cmd_screens(args: argparse.Namespace) -> int:
     items = menu.MENU
     if args.group:
@@ -1112,6 +1148,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--session", help="path to the session file (default: XDG state dir)")
     parser.add_argument("-v", "--verbose", action="store_true", help="log HTTP traffic")
     parser.add_argument("--version", action="version", version=f"vtop-mcp {__version__}")
+    parser.add_argument(
+        "--allow-writes",
+        action="store_true",
+        help="enable the write commands for this invocation (same as VTOP_ALLOW_WRITES=1)",
+    )
 
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1178,6 +1219,15 @@ def build_parser() -> argparse.ArgumentParser:
     exams.add_argument("--semester", help="semester id or label (default: newest)")
     exams.add_argument("--json", action="store_true")
     exams.set_defaults(func=cmd_exams)
+
+    complaint = sub.add_parser(
+        "complaint",
+        help="file a hostel mess complaint (needs --allow-writes; previews unless --confirm)",
+    )
+    complaint.add_argument("--text", required=True, help="complaint text (max 200 characters)")
+    complaint.add_argument("--file", required=True, help="JPG, PNG or PDF to attach (max 5 MB)")
+    complaint.add_argument("--confirm", action="store_true", help="actually submit")
+    complaint.set_defaults(func=cmd_complaint)
 
     screens = sub.add_parser("screens", help="every VTOP menu screen and its route")
     screens.add_argument("--group", help="filter by menu group")
@@ -1249,6 +1299,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "allow_writes", False):
+        os.environ[writes.ALLOW_ENV] = "1"
     _setup_logging(args.verbose)
     try:
         return int(args.func(args))

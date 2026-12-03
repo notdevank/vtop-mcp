@@ -370,6 +370,47 @@ class VtopClient:
     def fetch_text(self, name: str) -> str:
         return self.fetch(ep.lookup(name))
 
+    def post_multipart(
+        self,
+        path: str,
+        *,
+        fields: dict[str, str],
+        upload_name: str,
+        upload_path,
+        upload_mime: str,
+    ) -> httpx.Response:
+        """POST a multipart form — used only by the handful of typed writes.
+
+        Kept deliberately separate from :meth:`fetch`: reads go through a
+        guarded GET/POST path, writes through this one, so nothing can drift
+        into "send arbitrary form fields anywhere".
+        """
+        session = self.require_session()
+        self._pace()
+        data = dict(fields)
+        data.setdefault("authorizedID", session.authorized_id)
+        data.setdefault("_csrf", session.csrf)
+        try:
+            with open(upload_path, "rb") as handle:
+                response = self._http.post(
+                    path,
+                    data=data,
+                    files={upload_name: (upload_path.name, handle.read(), upload_mime)},
+                    headers={"X-Requested-With": "XMLHttpRequest", "Referer": f"{self.base_url}{ep.CONTENT.path}"},
+                )
+        except httpx.TimeoutException as exc:
+            raise VtopUnavailable("VTOP did not answer the submission in time.") from exc
+        except httpx.TransportError as exc:
+            raise VtopUnavailable(f"Could not reach VTOP ({type(exc).__name__}).") from exc
+        finally:
+            self._last_request = time.monotonic()
+
+        if self._is_auth_redirect(response):
+            raise SessionExpired("The submission was redirected to the login page.")
+        if looks_like_login_page(response.text or "") and len(response.text) < 80_000:
+            raise SessionExpired("The submission returned the login page.")
+        return response
+
     def fetch_route(self, route: str) -> str:
         """Fetch any menu route by its ``data-url`` path.
 

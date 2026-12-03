@@ -4,7 +4,9 @@ Ask your own VIT VTOP account real questions — **"what's my attendance in DBMS
 **"when is my CAT-2?"**, **"how many marks did I lose in Assessment 2?"** — from
 Claude, Cursor, or any MCP client, or straight from the terminal.
 
-Read-only. It never registers courses, pays fees, or changes anything.
+Reads are the point: attendance, timetable, marks, exams, fees, and all 116
+portal screens. **Writes are opt-in, typed, two-step, and audited** — see
+[Writes](#writes-opt-in). There is no generic "submit anything" escape hatch.
 
 ```
 $ vtop attendance
@@ -94,7 +96,8 @@ it by hand from `which python` is the most common way this goes wrong.
 **21 read-only tools:** `session_status`, `cgpa`, `courses`, `attendance`,
 `semesters`, `timetable`, `classes_today`, `week`, `exams`, `marks`, `grades`,
 `profile`, `fees`, `library_dues`, `transfers`, `list_screens`, `read_screen`,
-`assignments`, `events`, `feedback`, `proctor_message`.
+`assignments`, `events`, `feedback`, `proctor_message`, plus `write_status` and
+`submit_mess_complaint`.
 
 If the session has expired, tools say so plainly and tell you to run
 `vtop login --browser`. An agent cannot re-authenticate, by design.
@@ -122,6 +125,38 @@ If the session has expired, tools say so plainly and tell you to run
 Every command takes `--json` for scripting. Add `--semester <id or label>` when
 you want a past term instead of the newest one.
 
+## Writes (opt-in)
+
+Writes are **off by default**. A fresh install — and any agent wired to it — can
+only read until you decide otherwise:
+
+```bash
+vtop --allow-writes complaint --text "Cold food at dinner" --file photo.jpg
+# or: VTOP_ALLOW_WRITES=1 vtop complaint ...
+```
+
+Every write follows the same four gates:
+
+1. **Opt-in** — `--allow-writes` per call, or `VTOP_ALLOW_WRITES=1` for a session.
+2. **Preview** — without `--confirm` you get exactly what would be sent, and
+   nothing leaves the machine.
+3. **Confirm** — the same command plus `--confirm` submits. An agent has to be
+   told to add that flag; it cannot wander into it.
+4. **Audit** — each real submission appends a line to
+   `~/.local/state/vtop-mcp/writes.jsonl` (0600): what, when, how it ended.
+
+Available now:
+
+| command | what it writes |
+| --- | --- |
+| `vtop complaint --text … --file … [--confirm]` | Hostel mess complaint (photo/PDF required, 200-char text cap) |
+
+Deliberately **not** built: course registration, fee payment, leave approval
+chains, password changes. Each is either irreversible, financially binding, or
+has a multi-step approval that a scripted POST would silently skip. They stay as
+read-only screens (`vtop screen …`) until each one gets the same treatment the
+complaint got: its own action, its own validation, its own preview text.
+
 ## How it works
 
 VTOP has no public API. This talks to the portal the way a browser does:
@@ -148,6 +183,8 @@ Two design rules worth knowing:
   secret, token or OTP — VTOP's Credentials screen really does return your
   default passwords in plaintext.
 - Requests are paced (`0.8 s` minimum) and never retried on auth failures.
+- Writes cannot be reached without `--allow-writes`, are previewed before they
+  send, and are recorded locally in `writes.jsonl`.
 
 ## Troubleshooting
 

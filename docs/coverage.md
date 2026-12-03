@@ -9,7 +9,7 @@ tool; the `typed` rows additionally have a purpose-built parser and command.
 | typed | 10 | dedicated command + parser |
 | generic | 18 | `vtop screen` returns tables and details |
 | form | 19 | page renders a form; data appears after a choice |
-| action+form | 13 | writing flows — readable, never automated |
+| action+form | 13 | writing flows — readable; only the mess complaint has a typed write |
 | static | 51 | informational page, text only |
 | n/a | 5 | portal reports nothing for this account |
 | **total** | **116** | |
@@ -127,7 +127,7 @@ tool; the `typed` rows additionally have a purpose-built parser and command.
 | Hostels | Hostel Vacating | `hostels/vacating` | form | `vtop screen` (form only until a parameter is chosen) |
 | Hostels | Mess Change | `hostels/onlineMessChange` | static | `vtop screen` (text only) |
 | Hostels | Summer Room-Details | `hostels/summerRoomDetails` | n/a | portal reports nothing for this account |
-| Hostels | Mess Complaint | `hostels/messComplaintPage` | static | `vtop screen` (text only) |
+| Hostels | Mess Complaint | `hostels/messComplaintPage` | typed write | `vtop complaint --confirm` |
 | Hostels | Hostel Bonafide | `hostels/hostelBonafide` | form | `vtop screen` (form only until a parameter is chosen) |
 | Hostels | Know Your Rank | `hostels/counsellingSlotTimings` | generic | `vtop screen` · 1 table(s), 6 row(s) |
 | Hostels | Provisional Allotment Letter | `hostels/counselling/provisional/order/1` | static | `vtop screen` (text only) |
