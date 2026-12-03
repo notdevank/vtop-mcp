@@ -65,7 +65,12 @@ def test_screen_redacts_credential_columns():
     assert screen.redacted is True
     flat = " ".join(cell for table in screen.tables for row in table.rows for cell in row)
     assert "«redacted»" in flat
-    assert "[redacted]" not in flat
+    # No cell in a credential column may survive with content.
+    for table in screen.tables:
+        for row in table.rows:
+            for header, cell in zip(table.headers, row):
+                if "credential" in header.lower() or "password" in header.lower():
+                    assert cell in {"«redacted»", ""}
 
 
 def test_screen_on_a_page_with_no_tables_still_reads_text():

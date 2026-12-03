@@ -22,19 +22,19 @@ Needs Python 3.11+.
 
 ```bash
 # recommended: an isolated tool install
-uv tool install "git+https://github.com/devank2k6/vtop-mcp"
+uv tool install "git+https://github.com/notdevank/vtop-mcp"
 
 # or
-pipx install "git+https://github.com/devank2k6/vtop-mcp"
+pipx install "git+https://github.com/notdevank/vtop-mcp"
 
 # or inside a virtualenv
-pip install "git+https://github.com/devank2k6/vtop-mcp"
+pip install "git+https://github.com/notdevank/vtop-mcp"
 ```
 
 For the one-command login (below) add the browser extra:
 
 ```bash
-uv tool install "vtop-mcp[browser]" --from "git+https://github.com/devank2k6/vtop-mcp"
+uv tool install "vtop-mcp[browser]" --from "git+https://github.com/notdevank/vtop-mcp"
 playwright install chromium
 ```
 
