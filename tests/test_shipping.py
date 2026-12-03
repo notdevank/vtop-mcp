@@ -113,3 +113,25 @@ def test_version_comes_from_the_package(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--version"])
     assert __version__ in capsys.readouterr().out
+
+
+def test_mcp_config_from_the_launcher_points_at_the_launcher(monkeypatch, tmp_path, capsys):
+    """A checkout has no installed module, so -m would fail to start."""
+    launcher = tmp_path / "vtop.py"
+    launcher.write_text("# launcher\n")
+    monkeypatch.setattr(sys, "argv", [str(launcher), "mcp-config"])
+    monkeypatch.setattr(cli, "_mcp_command", cli._mcp_command)
+    command, arguments = cli._mcp_command()
+    assert arguments == [str(launcher), "mcp"]
+
+
+def test_mcp_config_from_a_console_script_uses_the_module(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["/usr/local/bin/vtop", "mcp-config"])
+    command, arguments = cli._mcp_command()
+    assert arguments == ["-m", "vtop_mcp.mcp_server"]
+
+
+def test_the_launcher_exists_in_the_repo():
+    from pathlib import Path
+
+    assert (Path(__file__).parent.parent / "vtop.py").is_file()

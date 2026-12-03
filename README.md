@@ -19,7 +19,7 @@ $ vtop today
 └─────┴─────────────┴────────┴────────────────┴────────┘
 ```
 
-[![version](https://img.shields.io/badge/version-2.0.0-blue)](https://github.com/notdevank/vtop-mcp/releases)
+[![version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/notdevank/vtop-mcp/releases)
 [![dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-yellow)](pyproject.toml)
@@ -40,8 +40,9 @@ to read data:
 git clone https://github.com/notdevank/vtop-mcp
 cd vtop-mcp
 
-python -m vtop_mcp cgpa          # runs straight from the checkout
-python -m vtop_mcp --help
+python vtop.py cgpa          # runs straight from the checkout
+python vtop.py --help
+python vtop.py mcp           # the MCP server on stdio
 ```
 
 Install it as a command on your `PATH` (still no dependencies):

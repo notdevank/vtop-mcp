@@ -177,9 +177,26 @@ def _save_session(args: argparse.Namespace, cookies, landing, base_url: str) -> 
     return 0
 
 
+def _mcp_command() -> tuple[str, list[str]]:
+    """The command that starts this installation's MCP server.
+
+    A packaged install runs ``-m vtop_mcp.mcp_server``. A checkout (zero-install)
+    has to go through ``vtop.py``, because ``src/`` is not on the path — printing
+    the module form there would produce a config that cannot start.
+    """
+    # Decided by how this command was started, not by where the code lives:
+    # an editable install also resolves to the checkout, but its console script
+    # puts src/ on the path, so the module form is correct there.
+    started_from_launcher = Path(sys.argv[0]).name == "vtop.py"
+    launcher = Path(sys.argv[0]).resolve() if started_from_launcher else None
+    if launcher is not None and launcher.exists():
+        return sys.executable, [str(launcher), "mcp"]
+    return sys.executable, ["-m", "vtop_mcp.mcp_server"]
+
+
 def cmd_mcp_config(args: argparse.Namespace) -> int:
     """Print the exact MCP client config for this installation."""
-    command = sys.executable
+    command, arguments = _mcp_command()
     if args.client == "dsh":
         error_console.print(
             "[dim]Save as dsh/dsh-vtop-mcp/cordis.patch.yml, then install the bundle:[/]"
@@ -192,7 +209,7 @@ def cmd_mcp_config(args: argparse.Namespace) -> int:
             "        serverName: vtop\n"
             "        transport: stdio\n"
             f"        command: {command}\n"
-            "        args: ['-m', 'vtop_mcp.mcp_server']\n"
+            f"        args: {json.dumps(arguments)}\n"
             "        toolCallTimeoutMs: 60000"
         )
         return 0
@@ -201,7 +218,7 @@ def cmd_mcp_config(args: argparse.Namespace) -> int:
         "mcpServers": {
             "vtop": {
                 "command": command,
-                "args": ["-m", "vtop_mcp.mcp_server"],
+                "args": arguments,
             }
         }
     }
