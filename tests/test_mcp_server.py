@@ -24,6 +24,7 @@ EXPECTED_TOOLS = {
     "timetable",
     "classes_today",
     "week",
+    "exams",
     "cgpa",
     "courses",
     "attendance",

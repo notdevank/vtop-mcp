@@ -153,6 +153,33 @@ class Event:
 
 
 @dataclass(slots=True)
+class ExamEntry:
+    exam_type: str
+    class_group: str = ""
+    code: str = ""
+    title: str = ""
+    course_type: str = ""
+    class_id: str = ""
+    slot: str = ""
+    date: str = ""
+    session: str = ""
+    reporting: str = ""
+    exam_time: str = ""
+    venue: str = ""
+    seat_location: str = ""
+    seat: str = ""
+
+    @property
+    def when(self) -> str:
+        return " · ".join(part for part in (self.date, self.session) if part)
+
+    def to_dict(self) -> dict:
+        payload = asdict(self)
+        payload["when"] = self.when
+        return payload
+
+
+@dataclass(slots=True)
 class Feedback:
     title: str
     category: str = ""

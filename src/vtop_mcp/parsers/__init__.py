@@ -16,6 +16,7 @@ from .courses import (
     under_threshold,
 )
 from .events import parse_events
+from .exams import parse_exam_schedule
 from .feedbacks import parse_feedbacks
 from .semesters import match_semester, parse_semesters, resolve_semester
 from .timetable import parse_timetable
@@ -27,6 +28,7 @@ __all__ = [
     "parse_attendance",
     "parse_assignments",
     "parse_events",
+    "parse_exam_schedule",
     "parse_feedbacks",
     "overall_attendance",
     "under_threshold",

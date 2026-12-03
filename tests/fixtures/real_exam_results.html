@@ -1,0 +1,666 @@
+<div id="main-section">
+	<!-- Main content -->
+	<div class="container-fluid">
+		<div class="row">
+			<div class="col-12 WhiteBackground">
+				<div class="card mx-2 primaryFontStyle">
+					<div class="card-header primaryBorderTop">
+						<strong class="fw-bold h3">Exam Schedule</strong>
+					</div>
+					<div class="card-body">
+						<form class="form-horizontal needs-validation" novalidate role="form" id="examSchedule" method="post"
+							  autocomplete="off">
+							<input type="hidden" name="authorizedID" id="authorizedID" value="21BCE0000" />
+							<input type="hidden" name="_csrf" value="11111111-2222-3333-4444-555555555555" />
+							<div class="col-md-8" style="margin-top: 10px;">
+								<div class="row p-4">
+									<div class="col-md-4" style="padding-right: 10px;">
+										<label for="acadYear" class="form-label fw-bold" style="float: left;  margin-right: 15px;">Select Semester</label>
+									</div>
+									<div class="col-md-5">
+										<select class="form-select" name="semesterSubId"
+												id="semesterSubId" required="required">
+											<option value="">-- Choose Semester --</option>
+											<option value="VL20262705">Winter Semester 2026-27</option>
+											<option value="VL20262701"
+													selected="selected">Fall Semester 2026-27</option>
+											<option value="VL20252607">Summer Semester 2025-26</option>
+											<option value="VL20252605">Winter Semester 2025-26</option>
+											<option value="VL20252601">Fall Semester 2025-26</option>
+											<option value="VL20242507">Summer Semester 2024-25</option>
+											<option value="VL20242505">Winter Semester 2024-25</option>
+											<option value="VL20242501">Fall Semester 2024-25</option>
+											<option value="VL20232407">Summer Semester 2023-24</option>
+											<option value="VL20232406">Tri Semester III &amp; VI 2023-24</option>
+											<option value="VL20232405">Winter Semester 2023-24</option>
+											<option value="VL20232403">Tri Semester II &amp; V 2023-24</option>
+											<option value="VL20232402">Tri Semester I &amp; IV 2023-24</option>
+											<option value="VL20222307">Summer Semester 2022-23</option>
+											<option value="VL20232401">Fall Semester 2023-24</option>
+											<option value="VL20222306">Tri Semester III &amp; VI 2022-23</option>
+											<option value="VL20222305">Winter Semester 2022-23</option>
+											<option value="VL20222303">Tri Semester II &amp; V 2022-23</option>
+											<option value="VL20222302">Tri Semester I &amp; IV 2022-23</option>
+											<option value="VL20222301">Fall Semester 2022-23</option>
+											<option value="VL20212207">Summer Semester Special 2021-22</option>
+											<option value="VL20212206">Tri Semester III &amp; VI 2021-22</option>
+											<option value="VL20212205">Winter Semester 2021-22</option>
+											<option value="VL20212203">Tri Semester II &amp; V 2021-22</option>
+											<option value="VL20212201">Fall Semester 2021-22</option>
+											<option value="VL20212202">Tri Semester I &amp; IV 2021-22</option>
+											<option value="VL20202107">Summer Semester Special 2020-21</option>
+											<option value="VL20202106">Tri Semester III and VI 2020-21</option>
+											<option value="VL20202105">Winter Semester 2020-21</option>
+											<option value="VL20202104">Inter Session Semester 2020-21</option>
+											<option value="VL20202110">Winter Inter Semester 2020-21</option>
+											<option value="VL20202103">Tri Semester II &amp; V 2020-21</option>
+											<option value="VL20202102">Tri Semester I &amp; IV 2020-21</option>
+											<option value="VL20202101">Fall Semester 2020-21</option>
+											<option value="VL2019207">Summer Semester Special 2019-20</option>
+											<option value="VL2019208">Summer Semester I 2019-20</option>
+											<option value="VL2019206">Tri Semester III &amp; VI 2019-20</option>
+											<option value="VL2019205">Winter Semester 2019-20</option>
+											<option value="VL2019204">Inter Session Semester 2019-20</option>
+											<option value="VL2019203">Tri Semester II &amp; V 2019-20</option>
+											<option value="VL2019202">Tri Semester I &amp; IV 2019-20</option>
+											<option value="VL2019201">Fall Semester 2019-20</option>
+											<option value="VL2018199">Summer Semester II 2018-19</option>
+											<option value="VL2018197">Summer Semester Special 2018-19</option>
+											<option value="VL2018198">Summer Semester I 2018-19</option>
+											<option value="VL2018196">Tri Semester III &amp; VI 2018-19</option>
+											<option value="VL2018195">Winter Semester 2018-19</option>
+											<option value="VL2018194">Inter Session Semester 2018-19</option>
+											<option value="VL2018193">Tri Semester II &amp; V 2018-19</option>
+											<option value="VL2018191">Fall Semester 2018-19</option>
+											<option value="VL2018192">Tri Semester I &amp; IV 2018-19</option>
+											<option value="VL2017189">Summer Semester II 2017-18</option>
+											<option value="VL2017188">Summer Semester I 2017-18</option>
+											<option value="VL2017186">Tri Semester III and VI 2017-18</option>
+											<option value="VL2017185">Winter Semester 2017-18</option>
+											<option value="VL2017184">Inter Session Semester 2017-18</option>
+											<option value="VL2017183">Tri Semester II &amp; V 2017-18</option>
+											<option value="VL2017182">Tri Semester I &amp; IV 2017-18</option>
+											<option value="VL2017181">Fall Semester 2017-18</option>
+										</select>
+										<div class="invalid-feedback">Please select semester.</div>
+									</div>
+									<div class="col-md-3">
+										<button type="submit" name="action" class="btn btn-primary" style="width: 50%;">Search</button>
+									</div>
+								</div>
+								<div style="text-align: center;">
+									<span class="col-sm-6 col-md-6"
+										  style="font-size: 20px; color: green; text-align: center;"></span>
+									<span class="col-sm-6 col-md-6"
+										  style="font-size: 20px; color: red; text-align: center;"></span>
+									<span class="col-sm-6 col-md-6"
+										  style="font-size: 20px; color: red; text-align: center;"></span>
+								</div>
+							</div>
+							<div class="form-group col-sm-12" align="left" >
+								<div class="form-group">
+									<div class="ps-4">
+											<span style="font-size: 15px; color: red; text-align: left;"><b>Exam
+													Reporting Time </b> : 30 minutes before schedule</span>
+									</div>
+									<div>
+											<span style="font-size: 15px; color: red; text-align: left;">
+											</span>
+									</div>
+								</div>
+							</div>
+							<br>
+							<div class="fixedTableContainer" id="fixedTableContainer">
+								<table class="customTable">
+									<tr class="tableHeader">
+										<td colspan="13" align="center">
+											<span>General (Semester)</span>
+										</td>
+									</tr>
+									<tr class="tableHeader">
+										<td style="width: 5%;"><span>S.No.</span></td>
+										<td style="width: 8%;"><span>Course Code</span></td>
+										<td style="width: 18%;"><span>Course Title</span></td>
+										<td style="width: 5%;"><span>Course Type</span></td>
+										<td style="width: 10%;"><span>Class ID</span></td>
+										<td style="width: 10%;"><span>Slot</span></td>
+										<td style="width: 10%;"><span>Exam Date</span></td>
+										<td style="width: 5%;"><span>Exam Session</span></td>
+										<td style="width: 5%;"><span>Reporting Time</span></td>
+										<td style="width: 14%;"><span>Exam Time</span></td>
+										<td style="width: 5%;"><span>Venue</span></td>
+										<td style="width: 5%;"><span>Seat Location</span></td>
+										<td style="width: 5%;"><span>Seat No.</span></td>
+									</tr>
+									
+										<tr class="tableContent">
+											<td class="panelHead-secondary"
+												colspan="13" align="center">FAT</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">1</td>
+											<td style="width: 8%;">BMEE301L</td>
+											<td style="width: 18%;">Design of Machine Elements</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101448</td>
+											<td style="width: 10%;">A2+TA2+TAA2</td>
+											<td style="width: 10%;">13-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:45 AM</td>
+											<td style="width: 14%;">09:30 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>TT302</span>
+											</td>
+											<td style="width: 5%;"><span>R5C10</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>66</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">2</td>
+											<td style="width: 8%;">BMEE330L</td>
+											<td style="width: 18%;">Control Systems</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101179</td>
+											<td style="width: 10%;">B2+TB2</td>
+											<td style="width: 10%;">15-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:45 AM</td>
+											<td style="width: 14%;">09:30 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>TT416</span>
+											</td>
+											<td style="width: 5%;"><span>R1C3</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>11</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">3</td>
+											<td style="width: 8%;">BMEE402L</td>
+											<td style="width: 18%;">Heat and Mass Transfer</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101482</td>
+											<td style="width: 10%;">C2+TC2</td>
+											<td style="width: 10%;">19-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:45 AM</td>
+											<td style="width: 14%;">09:30 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>TT303</span>
+											</td>
+											<td style="width: 5%;"><span>R5C3</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>23</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">4</td>
+											<td style="width: 8%;">BMEE304L</td>
+											<td style="width: 18%;">Metal Forming and Machining</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101453</td>
+											<td style="width: 10%;">D2+TD2</td>
+											<td style="width: 10%;">22-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:45 AM</td>
+											<td style="width: 14%;">09:30 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>SMV217</span>
+											</td>
+											<td style="width: 5%;"><span>R1C9</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>49</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">5</td>
+											<td style="width: 8%;">BSTS301P</td>
+											<td style="width: 18%;">Advanced Competitive Coding - I</td>
+											<td style="width: 5%;">SS</td>
+											<td style="width: 10%;">VL2026270100076</td>
+											<td style="width: 10%;">F2+TF2</td>
+											<td style="width: 10%;">26-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">09:00 AM</td>
+											<td style="width: 14%;">09:30 AM - 11:00 AM</td>
+											<td style="width: 5%;"> <span>PRP713</span>
+											</td>
+											<td style="width: 5%;"><span>R8C4</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>41</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">6</td>
+											<td style="width: 8%;">BMEE305L</td>
+											<td style="width: 18%;">Manufacturing Planning and Control</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270102816</td>
+											<td style="width: 10%;">G2+TG2</td>
+											<td style="width: 10%;">30-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:45 AM</td>
+											<td style="width: 14%;">09:30 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>SJT205</span>
+											</td>
+											<td style="width: 5%;"><span>R2C4</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>16</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">7</td>
+											<td style="width: 8%;">BSSC102N</td>
+											<td style="width: 18%;">Indian Constitution</td>
+											<td style="width: 5%;">OC</td>
+											<td style="width: 10%;">VL2026270100440</td>
+											<td style="width: 10%;">NIL</td>
+											<td style="width: 10%;">28-Nov-2026</td>
+											<td style="width: 5%;">AN2</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:00 PM</td>
+											<td style="width: 5%;"> <span>SJT517</span>
+											</td>
+											<td style="width: 5%;"><span>R8C6</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>58</span>
+												
+											</td>
+										</tr>
+									
+										<tr class="tableContent">
+											<td class="panelHead-secondary"
+												colspan="13" align="center">CAT2</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">1</td>
+											<td style="width: 8%;">BMEE301L</td>
+											<td style="width: 18%;">Design of Machine Elements</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101448</td>
+											<td style="width: 10%;">A2+TA2+TAA2</td>
+											<td style="width: 10%;">27-Sep-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:00 AM</td>
+											<td style="width: 14%;">08:30 AM - 10:00 AM</td>
+											<td style="width: 5%;"> <span>MB212</span>
+											</td>
+											<td style="width: 5%;"><span>R3C6</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>26</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">2</td>
+											<td style="width: 8%;">BMEE330L</td>
+											<td style="width: 18%;">Control Systems</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101179</td>
+											<td style="width: 10%;">B2+TB2</td>
+											<td style="width: 10%;">28-Sep-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">08:00 AM</td>
+											<td style="width: 14%;">08:30 AM - 10:00 AM</td>
+											<td style="width: 5%;"> <span>MB211</span>
+											</td>
+											<td style="width: 5%;"><span>R5C9</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>49</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">3</td>
+											<td style="width: 8%;">BMEE402L</td>
+											<td style="width: 18%;">Heat and Mass Transfer</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101482</td>
+											<td style="width: 10%;">C2+TC2</td>
+											<td style="width: 10%;">29-Sep-2026</td>
+											<td style="width: 5%;">FN2</td>
+											<td style="width: 14%;">10:30 AM</td>
+											<td style="width: 14%;">11:00 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>MB213</span>
+											</td>
+											<td style="width: 5%;"><span>R4C11</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>57</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">4</td>
+											<td style="width: 8%;">BMEE304L</td>
+											<td style="width: 18%;">Metal Forming and Machining</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101453</td>
+											<td style="width: 10%;">D2+TD2</td>
+											<td style="width: 10%;">30-Sep-2026</td>
+											<td style="width: 5%;">FN2</td>
+											<td style="width: 14%;">10:30 AM</td>
+											<td style="width: 14%;">11:00 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>GDN107</span>
+											</td>
+											<td style="width: 5%;"><span>R2C12</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>54</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">5</td>
+											<td style="width: 8%;">BSTS301P</td>
+											<td style="width: 18%;">Advanced Competitive Coding - I</td>
+											<td style="width: 5%;">SS</td>
+											<td style="width: 10%;">VL2026270100076</td>
+											<td style="width: 10%;">F2+TF2</td>
+											<td style="width: 10%;">03-Oct-2026</td>
+											<td style="width: 5%;">FN2</td>
+											<td style="width: 14%;">10:15 AM</td>
+											<td style="width: 14%;">10:45 AM - 12:00 PM</td>
+											<td style="width: 5%;"> <span>PRP118a</span>
+											</td>
+											<td style="width: 5%;"><span>R10C6</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>60</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">6</td>
+											<td style="width: 8%;">BMEE305L</td>
+											<td style="width: 18%;">Manufacturing Planning and Control</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270102816</td>
+											<td style="width: 10%;">G2+TG2</td>
+											<td style="width: 10%;">04-Oct-2026</td>
+											<td style="width: 5%;">FN2</td>
+											<td style="width: 14%;">10:30 AM</td>
+											<td style="width: 14%;">11:00 AM - 12:30 PM</td>
+											<td style="width: 5%;"> <span>GDN106</span>
+											</td>
+											<td style="width: 5%;"><span>R4C11</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>57</span>
+												
+											</td>
+										</tr>
+									
+										<tr class="tableContent">
+											<td class="panelHead-secondary"
+												colspan="13" align="center">CAT1</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">1</td>
+											<td style="width: 8%;">BMEE301L</td>
+											<td style="width: 18%;">Design of Machine Elements</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101448</td>
+											<td style="width: 10%;">A2+TA2+TAA2</td>
+											<td style="width: 10%;">09-Aug-2026</td>
+											<td style="width: 5%;">AN1</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:30 PM</td>
+											<td style="width: 5%;"> <span>MB212</span>
+											</td>
+											<td style="width: 5%;"><span>R3C6</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>26</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">2</td>
+											<td style="width: 8%;">BMEE330L</td>
+											<td style="width: 18%;">Control Systems</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101179</td>
+											<td style="width: 10%;">B2+TB2</td>
+											<td style="width: 10%;">10-Aug-2026</td>
+											<td style="width: 5%;">AN1</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:30 PM</td>
+											<td style="width: 5%;"> <span>MB211</span>
+											</td>
+											<td style="width: 5%;"><span>R2C11</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>53</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">3</td>
+											<td style="width: 8%;">BMEE402L</td>
+											<td style="width: 18%;">Heat and Mass Transfer</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101482</td>
+											<td style="width: 10%;">C2+TC2</td>
+											<td style="width: 10%;">11-Aug-2026</td>
+											<td style="width: 5%;">AN1</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:30 PM</td>
+											<td style="width: 5%;"> <span>MB213</span>
+											</td>
+											<td style="width: 5%;"><span>R4C12</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>58</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">4</td>
+											<td style="width: 8%;">BMEE304L</td>
+											<td style="width: 18%;">Metal Forming and Machining</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270101453</td>
+											<td style="width: 10%;">D2+TD2</td>
+											<td style="width: 10%;">12-Aug-2026</td>
+											<td style="width: 5%;">AN1</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:30 PM</td>
+											<td style="width: 5%;"> <span>GDN107</span>
+											</td>
+											<td style="width: 5%;"><span>R2C11</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>53</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">5</td>
+											<td style="width: 8%;">BSTS301P</td>
+											<td style="width: 18%;">Advanced Competitive Coding - I</td>
+											<td style="width: 5%;">SS</td>
+											<td style="width: 10%;">VL2026270100076</td>
+											<td style="width: 10%;">F2+TF2</td>
+											<td style="width: 10%;">14-Aug-2026</td>
+											<td style="width: 5%;">AN2</td>
+											<td style="width: 14%;">03:15 PM</td>
+											<td style="width: 14%;">03:45 PM - 05:00 PM</td>
+											<td style="width: 5%;"> <span>SJT119</span>
+											</td>
+											<td style="width: 5%;"><span>R3C6</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>58</span>
+												
+											</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">6</td>
+											<td style="width: 8%;">BMEE305L</td>
+											<td style="width: 18%;">Manufacturing Planning and Control</td>
+											<td style="width: 5%;">TH</td>
+											<td style="width: 10%;">VL2026270102816</td>
+											<td style="width: 10%;">G2+TG2</td>
+											<td style="width: 10%;">16-Aug-2026</td>
+											<td style="width: 5%;">AN1</td>
+											<td style="width: 14%;">01:30 PM</td>
+											<td style="width: 14%;">02:00 PM - 03:30 PM</td>
+											<td style="width: 5%;"> <span>GDN106</span>
+											</td>
+											<td style="width: 5%;"><span>R4C12</span>
+												
+											</td>
+											<td  style="width: 5%;"><span>58</span>
+												
+											</td>
+										</tr>
+									
+								</table>
+							</div>
+							<br>
+							<div class="fixedTableContainer" id="fixedTableContainer">
+
+								<table class="customTable">
+									<tr class="tableHeader">
+										<td colspan="13" align="center">
+											<span>Weekend Intra (Semester)</span>
+										</td>
+									</tr>
+									<tr class="tableHeader">
+										<td style="width: 5%;"><span>S.No.</span></td>
+										<td style="width: 8%;"><span>Course Code</span></td>
+										<td style="width: 18%;"><span>Course Title</span></td>
+										<td style="width: 5%;"><span>Course Type</span></td>
+										<td style="width: 10%;"><span>Class ID</span></td>
+										<td style="width: 10%;"><span>Slot</span></td>
+										<td style="width: 10%;"><span>Exam Date</span></td>
+										<td style="width: 5%;"><span>Exam Session</span></td>
+										<td style="width: 5%;"><span>Reporting Time</span></td>
+										<td style="width: 14%;"><span>Exam Time</span></td>
+										<td style="width: 5%;"><span>Venue</span></td>
+										<td style="width: 5%;"><span>Seat Location</span></td>
+										<td style="width: 5%;"><span>Seat No.</span></td>
+									</tr>
+									
+										<tr class="tableContent">
+											<td class="panelHead-secondary"
+												colspan="13" align="center">FAT</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">1</td>
+											<td style="width: 8%;">BSTS101P</td>
+											<td style="width: 18%;">Quantitative Skills Practice I</td>
+											<td style="width: 5%;">SS</td>
+											<td style="width: 10%;">VL2026270107955</td>
+											<td style="width: 10%;">X11+X12+X21</td>
+											<td style="width: 10%;">21-Nov-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">09:00 AM</td>
+											<td style="width: 14%;">09:30 AM - 10:30 AM</td>
+											<td style="width: 5%;"> <span>PRP705</span>
+											</td>
+											<td style="width: 5%;"><span>R2C1</span>
+												</td>
+											<td style="width: 5%;"><span>2</span>
+												</td>
+
+										</tr>
+									
+										<tr class="tableContent">
+											<td class="panelHead-secondary"
+												colspan="13" align="center">MT</td>
+										</tr>
+										<tr class="tableContent">
+											<td style="width: 5%;">1</td>
+											<td style="width: 8%;">BSTS101P</td>
+											<td style="width: 18%;">Quantitative Skills Practice I</td>
+											<td style="width: 5%;">SS</td>
+											<td style="width: 10%;">VL2026270107955</td>
+											<td style="width: 10%;">X11+X12+X21</td>
+											<td style="width: 10%;">12-Sep-2026</td>
+											<td style="width: 5%;">FN1</td>
+											<td style="width: 14%;">09:00 AM</td>
+											<td style="width: 14%;">09:30 AM - 10:30 AM</td>
+											<td style="width: 5%;"> <span>SJTG19</span>
+											</td>
+											<td style="width: 5%;"><span>R2C1</span>
+												</td>
+											<td style="width: 5%;"><span>2</span>
+												</td>
+
+										</tr>
+									
+								</table>
+							</div>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<noscript>
+		<h2 class="text-red">Enable JavaScript to Access VTOP</h2>
+	</noscript>
+	<!-- Custom Scripts for VTOP Pages-->
+
+	<script>
+		/*<![CDATA[*/
+
+        (() => {
+            'use strict'
+
+            const forms = document.querySelectorAll('.needs-validation')
+
+            Array.from(forms).forEach(form =>
+            {
+                form.addEventListener('submit', event =>
+                {
+                    if (!form.checkValidity())
+                    {
+                        event.preventDefault()
+                          event.stopPropagation()
+                    }
+                    else
+                    {
+                        event.preventDefault();
+                        doSearchExamScheduleForStudent();
+                    }
+
+                    form.classList.add('was-validated')
+                }, false)
+            })
+        })()
+
+
+        function doSearchExamScheduleForStudent()
+        {
+              blockGUI();
+               new ConfirmBox().withParameters(
+                        {
+                            submitTo : {url : "examinations/doSearchExamScheduleForStudent", dataform: 'examSchedule'},
+                            updateResponseTo : 'main-section',
+                                 onSuccess: function (response) {
+                                        unblockGUI();
+                                    },
+                                    onError: function (errText) {
+                                        unblockGUI();
+                                    },
+                        }).call();
+        }
+
+        /*]]>*/
+	</script>
+</div>

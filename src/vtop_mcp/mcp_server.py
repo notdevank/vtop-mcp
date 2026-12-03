@@ -28,6 +28,7 @@ from .parsers import (
     parse_cgpa,
     parse_courses,
     parse_events,
+    parse_exam_schedule,
     parse_feedbacks,
     parse_semesters,
     parse_timetable,
@@ -218,6 +219,28 @@ def week(semester: str | None = None) -> list[dict]:
             raise RuntimeError("VTOP listed no semesters.")
         slots = parse_week(client.fetch(ep.TIMETABLE, semesterSubId=chosen.id))
         return [slot.to_dict() for slot in slots]
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "Exam schedule for a semester: exam type (CAT1/CAT2/FAT), date, session, "
+        "reporting time, venue and seat. Empty when VTOP has not published one yet."
+    )
+)
+def exams(semester: str | None = None) -> dict:
+    def operation(client: VtopClient) -> dict:
+        chosen = _semester(client, semester)
+        if chosen is None:
+            raise RuntimeError("VTOP listed no semesters.")
+        body = client.fetch(ep.EXAM_SCHEDULE, semesterSubId=chosen.id)
+        entries = parse_exam_schedule(body)
+        return {
+            "semester": chosen.label,
+            "published": bool(entries),
+            "exams": [entry.to_dict() for entry in entries],
+        }
 
     return _call(operation)
 

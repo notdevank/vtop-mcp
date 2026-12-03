@@ -12,6 +12,7 @@ vtop status     is that session still alive?
 vtop courses    current-semester courses + attendance
 vtop cgpa       CGPA and credits
 vtop today      today's classes, with times and rooms
+vtop exams      exam dates, sessions, venues and seat numbers
 vtop week       the whole weekly timetable
 vtop events     scheduled events, with dates and organizers
 vtop capture    dump raw HTML so parsers can be written/revised
@@ -92,6 +93,7 @@ $ vtop status
 | `vtop timetable [--semester] [--json]` | Registered courses with type, credits, slot, venue, faculty |
 | `vtop week [--semester] [--json]` | Weekly grid as real class times |
 | `vtop today [--day MON…SAT] [--json]` | One day's classes |
+| `vtop exams [--semester] [--json]` | Exam schedule: type, date, session, venue, seat |
 | `vtop attendance [--semester] [--json]` | Attended/total per course, %, debar status |
 | `vtop cgpa [--json]` | CGPA, earned credits, credits required |
 | `vtop assignments [--json]` | Upcoming digital assignments |
@@ -107,9 +109,9 @@ The same client is exposed over stdio for an agent:
 .venv/bin/python -m vtop_mcp.mcp_server
 ```
 
-Twelve read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
-`semesters`, `timetable`, `classes_today`, `week`, `assignments`, `events`,
-`feedback`, `proctor_message`.
+Thirteen read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
+`semesters`, `timetable`, `classes_today`, `week`, `exams`, `assignments`,
+`events`, `feedback`, `proctor_message`.
 
 Expected failures (expired session, changed markup) come back as `ToolError`,
 whose text the model actually reads — the SDK deliberately replaces arbitrary
@@ -152,12 +154,35 @@ Two invariants worth keeping:
 ## Status
 
 Working and verified against a live account: login, status, doctor, capture,
-fetch, cgpa, courses, semesters, timetable, week, today, attendance,
+fetch, cgpa, courses, semesters, timetable, week, today, attendance, exams,
 assignments, events, feedback, proctor — and all of it over MCP too.
 
-Not yet: exam schedule (the endpoint exists but answers with the search form
-instead of results), marks/CAT, grade history. `vtop capture` is the way those
-get added: dump first, parse second.
+Not yet: **marks/CAT** and grade history. See the note below on where they are
+not, which is half the work.
+
+### "Nothing published" looks exactly like "wrong request"
+
+`vtop exams` with no `--semester` prints *no schedule published* for the
+current term, because VTOP answers the search with the form and no table until
+the schedule is released. The same response is what a malformed request
+returns, so the parser treats a table-less answer as an empty schedule and the
+CLI prints the past-semester hint. That distinction cost a round of probing:
+the protocol was right all along, the term simply had no exams yet.
+
+### Where marks are not
+
+Ruled out by capture, for whoever picks this up next (each returns 404 or an
+unrelated page):
+
+- `/vtop/examinations/doGetMarks`, `/vtop/get/marks`
+- `/vtop/processViewStudentCourseDetail`, `/vtop/academics/processViewStudentCourseDetail`
+- `/vtop/academics/common/CoursePageConsolidated` — a course *info* page: 30 KB,
+  zero occurrences of CAT/Quiz/Weightage
+
+`/vtop/academics/common/StudentCoursePage` holds a four-step cascade
+(semester → course → slot → faculty, via `getCourseForCoursePage` and friends),
+but its endpoint is a course selector, not a marks table. The marks request
+needs one DevTools capture to pin down.
 
 ### Academic pages hide their data behind a `process*` route
 

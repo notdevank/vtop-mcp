@@ -31,6 +31,7 @@ from .parsers import (
     parse_courses,
     parse_attendance_detail,
     parse_events,
+    parse_exam_schedule,
     parse_feedbacks,
     parse_semesters,
     for_day,
@@ -573,6 +574,48 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_exams(args: argparse.Namespace) -> int:
+    try:
+        chosen, _ = _choose_semester(args, ep.EXAM_SCHEDULE)
+        if chosen is None:
+            error_console.print("[red]VTOP listed no semesters to choose from.[/]")
+            return 1
+        body = _fetch_body(args, ep.EXAM_SCHEDULE, semesterSubId=chosen.id)
+        entries = parse_exam_schedule(body)
+    except VtopError as error:
+        return _die(error)
+    except LookupError as error:
+        error_console.print(f"[red]{error}[/]")
+        return 2
+
+    if args.json:
+        json.dump([entry.to_dict() for entry in entries], sys.stdout, indent=2)
+        print()
+        return 0
+
+    if not entries:
+        console.print(
+            f"[dim]No exam schedule published for {chosen.label} yet.[/]\n"
+            "  [dim]VTOP answers with the search form until the schedule is released.\n"
+            "  Try a past semester: `vtop exams --semester VL20262701`[/]"
+        )
+        return 0
+
+    table = Table(title=f"Exam schedule · {chosen.label}", header_style="bold")
+    table.add_column("exam", style="bold")
+    table.add_column("date", no_wrap=True)
+    table.add_column("session", style="dim")
+    table.add_column("code")
+    table.add_column("course", overflow="fold")
+    table.add_column("venue · seat")
+    for entry in entries:
+        seat = " · ".join(part for part in (entry.venue, entry.seat_location, entry.seat) if part)
+        table.add_row(entry.exam_type, entry.date, entry.session, entry.code, entry.title, seat or "—")
+    console.print(table)
+    console.print(f"  [dim]{len(entries)} exam(s) across {len({e.exam_type for e in entries})} type(s)[/]")
+    return 0
+
+
 def cmd_assignments(args: argparse.Namespace) -> int:
     try:
         rows = parse_assignments(_fetch_body(args, ep.ASSIGNMENTS))
@@ -725,6 +768,11 @@ def build_parser() -> argparse.ArgumentParser:
     attendance.add_argument("--semester", help="semester id or label (default: newest)")
     attendance.add_argument("--json", action="store_true")
     attendance.set_defaults(func=cmd_attendance)
+
+    exams = sub.add_parser("exams", help="exam schedule for a semester")
+    exams.add_argument("--semester", help="semester id or label (default: newest)")
+    exams.add_argument("--json", action="store_true")
+    exams.set_defaults(func=cmd_exams)
 
     week = sub.add_parser("week", help="every class in the week, with times")
     week.add_argument("--semester", help="semester id or label (default: newest)")

@@ -14,6 +14,7 @@ import pytest
 from vtop_mcp.errors import ParseFailed
 from vtop_mcp.parsers import (
     for_day,
+    parse_exam_schedule,
     parse_attendance_detail,
     parse_semesters,
     parse_timetable,
@@ -166,3 +167,39 @@ def test_for_day_filters_case_insensitively():
 def test_week_without_grid_fails_loudly():
     with pytest.raises(ParseFailed):
         parse_week("<div>nothing</div>")
+
+
+# -------------------------------------------------------------------- exams
+def test_exam_schedule_entries():
+    entries = parse_exam_schedule(_real("exam_results"))
+    assert len(entries) == 19
+    assert {entry.exam_type for entry in entries} == {"CAT1", "CAT2", "FAT"}
+
+
+def test_exam_entry_fields():
+    first = parse_exam_schedule(_real("exam_results"))[0]
+    assert first.exam_type == "FAT"
+    assert first.code == "BMEE301L"
+    assert first.title == "Design of Machine Elements"
+    assert first.date == "13-Nov-2026"
+    assert first.session == "FN1"
+    assert first.reporting == "08:45 AM"
+    assert first.exam_time == "09:30 AM - 12:30 PM"
+    assert first.venue == "TT302"
+    assert first.seat_location == "R5C10"
+    assert first.seat == "66"
+    assert first.class_group == "General (Semester)"
+
+
+def test_exam_when_label():
+    first = parse_exam_schedule(_real("exam_results"))[0]
+    assert first.when == "13-Nov-2026 · FN1"
+
+
+def test_unpublished_semester_is_empty_not_an_error():
+    """The current term returns the search form with no table — no exams yet."""
+    assert parse_exam_schedule(_real("exam_empty")) == []
+
+
+def test_exam_markup_without_a_table_is_empty():
+    assert parse_exam_schedule("<div>nothing</div>") == []
