@@ -714,6 +714,48 @@ def cmd_keep_alive(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_preview(result: dict) -> None:
+    console.print("[bold]This would submit:[/]")
+    console.print(f"  {escape(result['summary'])}")
+    for key, value in result["fields"].items():
+        console.print(f"  [dim]{key}[/] {escape(str(value))}")
+    for warning in result["warnings"]:
+        console.print(f"  [yellow]![/] {escape(warning)}")
+    console.print("\n  [dim]Nothing has been sent. Re-run with --confirm to send it.[/]")
+
+
+def cmd_leave(args: argparse.Namespace) -> int:
+    client = None
+    try:
+        client = _load_client(args)
+        result = actions.apply_leave(
+            client,
+            leave_type=args.type,
+            from_date=args.from_date,
+            to_date=args.to_date,
+            from_time=args.from_time,
+            to_time=args.to_time,
+            place=args.place,
+            reason=args.reason,
+            confirm=args.confirm,
+        )
+    except VtopError as error:
+        return _die(error)
+    finally:
+        if client is not None:
+            client.close()
+
+    if not result.get("sent"):
+        _print_preview(result)
+        return 0
+    mark = "[bold green]✓[/]" if result["likely_success"] else "[bold yellow]?[/]"
+    console.print(f"{mark} leave request submitted (HTTP {result['status']})")
+    if result["response_excerpt"]:
+        console.print(f"  [dim]{escape(result['response_excerpt'][:200])}[/]")
+    console.print(f"  [dim]logged to {writes.audit_path()}[/]")
+    return 0 if result["likely_success"] else 1
+
+
 def cmd_complaint(args: argparse.Namespace) -> int:
     """File a mess complaint. Prints the preview unless --confirm is passed."""
     base_url = None
@@ -1274,6 +1316,17 @@ def build_parser() -> argparse.ArgumentParser:
     keep_alive.add_argument("--count", type=int, default=0, help="stop after N pings (0 = until Ctrl-C)")
     keep_alive.add_argument("--duration", type=float, default=0.0, help="stop after N seconds")
     keep_alive.set_defaults(func=cmd_keep_alive)
+
+    leave = sub.add_parser("leave", help="apply for hostel leave (previews unless --confirm)")
+    leave.add_argument("--type", required=True, help="leave code: " + ", ".join(sorted(actions.LEAVE_TYPES)))
+    leave.add_argument("--from", dest="from_date", required=True, help="start date, YYYY-MM-DD")
+    leave.add_argument("--to", dest="to_date", required=True, help="end date, YYYY-MM-DD")
+    leave.add_argument("--from-time", default="08:00", help="start time, HH:MM (default 08:00)")
+    leave.add_argument("--to-time", default="18:00", help="end time, HH:MM (default 18:00)")
+    leave.add_argument("--place", required=True, help="visiting place")
+    leave.add_argument("--reason", required=True, help="reason for leave")
+    leave.add_argument("--confirm", action="store_true", help="actually submit")
+    leave.set_defaults(func=cmd_leave)
 
     complaint = sub.add_parser(
         "complaint",

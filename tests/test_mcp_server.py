@@ -34,6 +34,7 @@ EXPECTED_TOOLS = {
     "library_dues",
     "transfers",
     "submit_mess_complaint",
+    "apply_leave",
     "write_status",
     "cgpa",
     "courses",

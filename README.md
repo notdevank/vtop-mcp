@@ -134,6 +134,7 @@ If the session has expired, tools say so plainly and tell you to run
 | `vtop fees` / `vtop library` / `vtop transfers` | Money |
 | `vtop profile` | Profile fields |
 | `vtop screens` / `vtop screen <route>` | All 116 VTOP menu screens, read generically |
+| `vtop leave` / `vtop complaint` | Hostel writes — preview by default, `--confirm` to send |
 | `vtop assignments` / `vtop events` / `vtop feedback` / `vtop proctor` | The rest |
 
 Every command takes `--json` for scripting. Add `--semester <id or label>` when
@@ -145,9 +146,17 @@ Writes are **on by default**:
 it's your account. What they are not is silent:
 
 ```bash
-vtop complaint --text "Cold food at dinner" --file photo.jpg        # preview, sends nothing
-vtop complaint --text "Cold food at dinner" --file photo.jpg --confirm   # sends
+vtop complaint --text "Cold food at dinner" --file photo.jpg      # preview, sends nothing
+vtop complaint --text "Cold food at dinner" --file photo.jpg --confirm
+
+vtop leave --type HT1 --from 2026-12-12 --to 2026-12-14 \
+    --place Jaipur --reason "Family function"                     # preview
+vtop leave ... --confirm                                          # sends to your proctor
 ```
+
+Leave types are the portal's own codes: `WV` winter vacation, `HT1` home town,
+`EY1` emergency, `LG1` local guardian, `WP` with parent, `SV` summer vacation,
+`EP` official (gate/interview).
 
 Every write follows the same four gates:
 
@@ -165,6 +174,7 @@ Available now:
 
 | command | what it writes |
 | --- | --- |
+| `vtop leave --type … --from … --to … --place … --reason … [--confirm]` | Hostel leave request (home town, vacation, emergency…) |
 | `vtop complaint --text … --file … [--confirm]` | Hostel mess complaint (photo/PDF required, 200-char text cap) |
 
 Deliberately **not** built: course registration, fee payment, leave approval

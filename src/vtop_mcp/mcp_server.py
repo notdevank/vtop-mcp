@@ -419,12 +419,45 @@ def submit_mess_complaint(text: str, file_path: str, confirm: bool = False) -> d
     return _call(operation)
 
 
+@server.tool(
+    description=(
+        "Apply for hostel leave (home town, vacation, emergency, with-parent…). "
+        "Two-step: call without confirm for a preview, then again with confirm=true. "
+        "The request goes to the student's proctor for approval."
+    )
+)
+def apply_leave(
+    leave_type: str,
+    from_date: str,
+    to_date: str,
+    place: str,
+    reason: str,
+    from_time: str = "08:00",
+    to_time: str = "18:00",
+    confirm: bool = False,
+) -> dict:
+    def operation(client: VtopClient) -> dict:
+        return actions.apply_leave(
+            client,
+            leave_type=leave_type,
+            from_date=from_date,
+            to_date=to_date,
+            from_time=from_time,
+            to_time=to_time,
+            place=place,
+            reason=reason,
+            confirm=confirm,
+        )
+
+    return _call(operation)
+
+
 @server.tool(description="Whether writes are enabled for this installation, and where they are audited.")
 def write_status() -> dict:
     return {
         "writes_enabled": writes.enabled(),
         "audit_log": str(writes.audit_path()),
-        "available_writes": ["submit_mess_complaint"],
+        "available_writes": ["apply_leave", "submit_mess_complaint"],
         "hint": "" if writes.enabled() else "Unset VTOP_DISABLE_WRITES (or drop --no-writes) to allow writes.",
     }
 

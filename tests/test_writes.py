@@ -234,3 +234,105 @@ def test_write_status_tool_reports_the_gate(monkeypatch):
     assert write_status()["writes_enabled"] is True
     monkeypatch.setenv(writes.DISALLOW_ENV, "1")
     assert write_status()["writes_enabled"] is False
+
+
+# ---------------------------------------------------------------- leave apply
+def _leave_kwargs(**overrides):
+    kwargs = dict(
+        leave_type="HT1",
+        from_date="2026-12-12",
+        to_date="2026-12-14",
+        from_time="08:00",
+        to_time="18:00",
+        place="Jaipur",
+        reason="Family function",
+    )
+    kwargs.update(overrides)
+    return kwargs
+
+
+def test_leave_preview_sends_nothing(recorded):
+    calls, handler = recorded
+    client = _client(handler)
+    try:
+        result = actions.apply_leave(client, confirm=False, **_leave_kwargs())
+    finally:
+        client.close()
+
+    assert calls == []
+    assert result["requires_confirmation"] is True
+    assert result["action"] == "leave_apply"
+    assert "Home Town" in result["summary"]
+    assert result["fields"]["leaveCode"].startswith("HT1")
+
+
+def test_leave_confirm_posts_the_portal_form(recorded):
+    calls, handler = recorded
+    client = _client(handler)
+    try:
+        result = actions.apply_leave(client, confirm=True, **_leave_kwargs())
+    finally:
+        client.close()
+
+    assert len(calls) == 1
+    request = calls[0]
+    assert request.method == "POST"
+    assert request.url.path == "/vtop/hostels/student/leave/3"
+    assert request.headers["content-type"].startswith("application/x-www-form-urlencoded")
+    body = request.content.decode()
+    for expected in (
+        "leaveCode=HT1",
+        "visitingPlace=Jaipur",
+        "leaveFromDate=2026-12-12",
+        "fromTime=08%3A00",
+        "leaveToDate=2026-12-14",
+        "toTime=18%3A00",
+        "form=LeaveRequestForm",
+        "control=submitControl2",
+    ):
+        assert expected in body, expected
+    assert result["sent"] is True
+
+
+def test_leave_is_audited(recorded):
+    calls, handler = recorded
+    client = _client(handler)
+    try:
+        actions.apply_leave(client, confirm=True, **_leave_kwargs())
+    finally:
+        client.close()
+    entry = json.loads(writes.audit_path().read_text().strip())
+    assert entry["action"] == "leave_apply"
+    assert "Home Town" in entry["summary"]
+
+
+@pytest.mark.parametrize(
+    "overrides, needle",
+    [
+        ({"leave_type": "NOPE"}, "Unknown leave type"),
+        ({"from_date": "12-12-2026"}, "must be a date"),
+        ({"from_time": "8am"}, "must be a time"),
+        ({"to_date": "2026-12-01"}, "before it starts"),
+        ({"to_date": "2026-12-12", "to_time": "08:00"}, "must end after"),
+        ({"place": "  "}, "visiting place"),
+        ({"reason": ""}, "reason"),
+    ],
+)
+def test_leave_validation_refuses_before_sending(overrides, needle, recorded):
+    calls, handler = recorded
+    client = _client(handler)
+    with pytest.raises(writes.WriteRefused) as caught:
+        actions.apply_leave(client, confirm=True, **_leave_kwargs(**overrides))
+    client.close()
+    assert needle in str(caught.value)
+    assert calls == []
+
+
+def test_leave_respects_read_only_installs(monkeypatch, recorded):
+    monkeypatch.setenv(writes.DISALLOW_ENV, "1")
+    calls, handler = recorded
+    client = _client(handler)
+    with pytest.raises(writes.WritesDisabled):
+        actions.apply_leave(client, confirm=True, **_leave_kwargs())
+    client.close()
+    assert calls == []

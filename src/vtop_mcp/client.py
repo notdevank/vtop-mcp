@@ -378,6 +378,40 @@ class VtopClient:
     def fetch_text(self, name: str) -> str:
         return self.fetch(ep.lookup(name))
 
+    def post_form(self, path: str, fields: dict[str, str]) -> httpx.Response:
+        """POST a form-encoded write, with the same guards as :meth:`post_multipart`."""
+        session = self.require_session()
+        data = dict(fields)
+        data.setdefault("authorizedID", session.authorized_id)
+        data.setdefault("_csrf", session.csrf)
+        data.setdefault("x", email.utils.formatdate(time.time(), usegmt=True))
+
+        with self._lock:
+            self._pace()
+            try:
+                response = self._http.post(
+                    path,
+                    data=data,
+                    headers={
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "Referer": f"{self.base_url}{ep.CONTENT.path}",
+                    },
+                )
+            except httpx.TimeoutException as exc:
+                raise SessionExpired(
+                    "VTOP did not answer the submission in time.",
+                    hint="The leave may or may not have been recorded. Check the portal before retrying.",
+                ) from exc
+            except httpx.TransportError as exc:
+                raise VtopUnavailable(f"Could not reach VTOP ({type(exc).__name__}).") from exc
+            finally:
+                self._last_request = time.monotonic()
+
+        if self._is_auth_redirect(response):
+            raise SessionExpired("The submission was redirected to the login page.")
+        return response
+
     def post_multipart(
         self,
         path: str,
