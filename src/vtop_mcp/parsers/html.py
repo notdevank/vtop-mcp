@@ -33,13 +33,35 @@ def document(markup: str) -> lxml_html.HtmlElement:
     return lxml_html.fromstring(markup or "<html></html>")
 
 
+_NON_VISIBLE = {"script", "style", "noscript", "template"}
+
+
 def text(node) -> str:
-    """Collapse all whitespace in a node's text content."""
+    """Visible text of a node, with whitespace collapsed.
+
+    ``text_content()`` includes the contents of ``<script>`` and ``<style>``,
+    which is how VTOP pages end up "starting with" a CSS rule or a jQuery blob
+    (every screen carries both). They are skipped here instead.
+    """
     if node is None:
         return ""
     if isinstance(node, str):
         return _WHITESPACE_RE.sub(" ", node).strip()
-    return _WHITESPACE_RE.sub(" ", node.text_content() or "").strip()
+
+    parts: list[str] = []
+
+    def walk(element) -> None:
+        if element.tag in _NON_VISIBLE:
+            return
+        if element.text:
+            parts.append(element.text)
+        for child in element:
+            walk(child)
+            if child.tail:
+                parts.append(child.tail)
+
+    walk(node)
+    return _WHITESPACE_RE.sub(" ", " ".join(parts)).strip()
 
 
 def number(raw: str) -> float | None:
@@ -167,6 +189,25 @@ def with_header(table: "Table") -> tuple[list[str], list[list[str]]]:
     if table.rows:
         return list(table.rows[0]), list(table.rows[1:])
     return [], []
+
+
+def key_values(root: lxml_html.HtmlElement, *, max_label: int = 60) -> dict[str, str]:
+    """Tolerant label/value flattening across every two-column row on a page."""
+    values: dict[str, str] = {}
+    for table in parse_tables(root):
+        header, body = with_header(table)
+        for row in ([header] if header else []) + body:
+            if len(row) < 2:
+                continue
+            label = row[0].strip().rstrip(":")
+            value = row[1].strip()
+            if not label or not value or len(label) > max_label:
+                continue
+            # A "value" longer than a sentence is page prose, not a field.
+            if len(value) > 300:
+                continue
+            values.setdefault(label, value)
+    return values
 
 
 def list_items(root: lxml_html.HtmlElement, class_hint: str = "list-group-item") -> list[str]:

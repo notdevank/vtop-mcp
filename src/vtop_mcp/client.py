@@ -369,3 +369,30 @@ class VtopClient:
 
     def fetch_text(self, name: str) -> str:
         return self.fetch(ep.lookup(name))
+
+    def fetch_route(self, route: str) -> str:
+        """Fetch any menu route by its ``data-url`` path.
+
+        Menu items are inconsistent: most accept a POST with the session body,
+        a few answer only to GET. Try POST, then GET, and treat a login-page
+        body as an expired session like everywhere else.
+        """
+        self.require_session()
+        path = "/vtop/" + route.lstrip("/")
+        response = self._send(
+            "POST",
+            path,
+            data=self._dashboard_body(),
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        if response.status_code in (404, 405):
+            response = self._send("GET", path)
+        if response.status_code != 200:
+            raise UnexpectedResponse(
+                f"{route} answered HTTP {response.status_code}.",
+                hint="Some menu items only exist for certain students or terms.",
+            )
+        body = response.text
+        if looks_like_login_page(body) and len(body) < 80_000:
+            raise SessionExpired(f"{route} returned the login page.")
+        return body

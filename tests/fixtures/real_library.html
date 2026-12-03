@@ -1,0 +1,275 @@
+<html>
+<head>
+<meta charset="UTF-8">
+<base href="https://vtop.vit.ac.in/vtop/">
+<script src="assets/js/bootstrap-datepicker.js"></script>
+<script src="assets/js/moment.js"></script>
+<script src="assets/js/sweetalert.min.js"></script>
+<script src="assets/js/jquery.validationEngine-en.js" charset="utf-8"></script>
+<script src="assets/js/jquery.validationEngine.js" charset="utf-8"></script>
+<link rel="stylesheet" href="assets/css/daterangepicker.css">
+<link rel="stylesheet" href="assets/css/datepicker3.css">
+<link rel="stylesheet" href="assets/css/validationEngine.jquery.css">
+<link rel="stylesheet" href="assets/css/sweetalert.css">
+<link rel="stylesheet" href="assets/css/datepicker3.css">
+<script src="assets/js/jquery.datetimepicker.full.min.js"></script>
+<link rel="stylesheet" type="text/css" href="assets/css/jquery.datetimepicker.css">
+<script src="assets/js/jquery.dataTables.min.js"></script>
+<link rel="stylesheet" href="assets/css/jquery.dataTables.min.css">
+</head>
+<body class="hold-transition skin-blue-light sidebar-mini fixed">
+	<section class="content" id="main-section">
+		<div class="col-process-flow page-responsive" style="padding-right: 10px; padding-left: 10px; padding-top: 10px">
+			<form id="paymentGateWayForm" name="paymentGateWayForm" class="form-horizontal" autocomplete="off">
+				<input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6"> 
+				<input type="hidden" name="authorizedID" id="authorizedID" value="21BCE0000">
+				<div class="box box-solid box box-info">
+					<div class="box-header with-border text-center">
+						<h3 class="box-title  box-info">
+							<b>LIBRARY PAYMENT</b>
+						</h3>
+					</div>
+					<div align="center">
+						<div class="col-md-offset-2 col-sm-12">
+							<br>
+							<div class="container row">
+								<div class="col" align="left">
+									<div class="" style="border-radius: 2em; box-shadow: 0px 0px 15px;">
+										<div class="card-body">
+											<div class="">
+												<div align="center">
+													<table class="table table-bordered" style="width: 200px;">
+														<tr>
+															<td>Koha Due Amount</td>
+															<td align="right"> ₹ 165.00</td>
+														</tr>
+														<tr>
+															<td>LibSys Due Amount</td>
+															<td align="right"> ₹ 0.00</td>
+														</tr>
+														<tr>
+															<td>Total Due amount</td>
+															<td align="right"> ₹ 165.00</td>
+														</tr>
+
+													</table>
+												</div>
+												
+											</div>
+											</div>
+									</div>
+								</div>
+							<br>
+							<br>
+<script>
+/*<![CDATA[*/
+var countdown;
+var countdown_number;
+countdown_clear();
+var bValue = document
+		.getElementById("votebutton");
+var cValue = document
+		.getElementById('countdown');
+
+if (bValue != null && cValue != null) {
+	countdown_init();
+}
+
+function countdown_init() {
+	countdown_number = 60;
+	countdown_trigger();
+}
+
+function countdown_trigger() {
+	document.getElementById("votebutton").disabled = true;
+	if (countdown_number > 0) {
+		countdown_number--;
+
+		if (countdown_number > 0) {
+			document
+					.getElementById('countdown').innerHTML = "<span style='font-size: medium;color: red;'> <b>Please wait "
+					+ countdown_number
+					+ " seconds to proceed</b> </span>";
+			countdown = setTimeout(
+					'countdown_trigger()', 1000);
+		} else {
+			document
+					.getElementById('countdown').innerHTML = "";
+			document
+					.getElementById("votebutton").disabled = false;
+		}
+	}
+}
+
+function countdown_clear() {
+	clearTimeout(countdown);
+}
+
+/*]]>*/
+</script>
+
+			
+							<br><br>		
+							<div class="col-12" align="center">
+							
+						</div>
+							</div>
+
+						<br>
+						<div class="col-12" align="center">
+							
+						</div>
+						<br>
+						<div class="col-12" align="center">
+							
+						</div>
+						<div class="col-12" align="center">
+							
+						</div>
+						
+						<div class="col-12" align="center">
+							
+							
+						</div>
+						
+						<div class="col-12" align="center">
+							
+								<center>
+									<p class=" h5 fw-bold text-danger text-center">The wallet balance is insufficient to adjust the library due.</p>
+								</center>
+							
+							
+						</div>
+						
+						<br> <br> <br>
+					</div>
+						</div>
+					
+					<!-- th:fragment="otpVerfication" id="otpVerfication" -->
+					<div class="col-12" align="center" style="font-size: 15px; text-align: right; font-weight: Bold; color: red;">
+						<strong></strong>
+					</div>
+
+					<br>
+
+				</div>
+			</form>
+
+		</div>
+<script>
+/*<![CDATA[*/
+  var actionButton = document.getElementById("excessValue");
+  actionButton.addEventListener('change', getexcessAdjustMent, false);
+	function getexcessAdjustMent()
+	{	
+		var myform = document.getElementById("paymentGateWayForm");	
+		fd = new FormData(myform);	
+		var checkBoxvalue1="";
+		if(document.getElementById('excessValue').checked) 
+		{
+			checkBoxvalue1="1";
+		}
+		else
+		{
+			checkBoxvalue1="0";
+		}
+		
+		$.blockUI({message : '<img src="assets/img/482.GIF"> loading... Just a moment...'});
+		$.ajax({
+                  type: "POST",
+                  url: "finance/otpVerfication",
+                  data: fd,
+                  cache: false,
+                  processData : false,
+				  contentType : false,
+                  success: function (response, textStatus, request) {
+                  	$.unblockUI();						
+                    $('#main-section').html(response);
+                    if (checkBoxvalue1==1){
+                    	$('#excessValue').prop('checked', true);
+                    }
+                      
+                  },
+                  error: function (jqXHR, textStatus, errorMessage) {
+                  	$.unblockUI();	
+                  }
+
+              });
+	}
+	function doWalletpayment() {
+		
+		var authorizedID = document.getElementById("authorizedID").value;
+		var csrfName = "_csrf";
+		var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+		
+		params = csrfName + "=" + csrfValue + "&authorizedID=" + authorizedID
+		+ "&x=" + now.toUTCString();
+		$.blockUI({message : '<img src="assets/img/482.GIF"> loading... Just a moment...'});
+		$.ajax({
+			type : "POST",
+			url : 'finance/libraryReceiptGenerate',
+			data : params,
+			cache : false,
+			success : function(response, textStatus, request) {
+				$.unblockUI();
+				$("#main-section").html(response);
+			},
+			error : function(jqXHR, textStatus, errorMessage) {
+				$.unblockUI();
+			}
+
+		});
+	}
+
+	function doOtpVerfication() {
+		var authorizedID = document.getElementById("authorizedID").value;
+		var csrfName = "_csrf";
+		var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+		var OtpVerify = document.getElementById('OtpVerify').value;
+		params = csrfName + "=" + csrfValue + "&authorizedID=" + authorizedID
+				+ "&x=" + now.toUTCString() + "&OtpVerify=" + OtpVerify;
+		$.blockUI({message : '<img src="assets/img/482.GIF"> loading... Just a moment...'});
+		$.ajax({
+			type : "POST",
+			url : "finance/otpVerficationCheck",
+			data : params,
+			cache : false,
+			success : function(response, textStatus, request) {
+				$.unblockUI();
+				$("#main-section").html(response);
+			},
+			error : function(jqXHR, textStatus, errorMessage) {
+				$.unblockUI();
+			}
+
+		});
+	}
+	function otpResend() {
+	
+		var authorizedID = document.getElementById("authorizedID").value;
+		var csrfName = "_csrf";
+		var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+		params = csrfName + "=" + csrfValue + "&authorizedID=" + authorizedID
+				+ "&x=" + now.toUTCString();
+		
+		$.blockUI({message : '<img src="assets/img/482.GIF"> loading... Just a moment...'});
+		$.ajax({
+			type : "POST",
+			url : 'finance/otpResend',
+			data : params,
+			cache : false,
+			success : function(response, textStatus, request) {
+				$.unblockUI();
+				$("#otpVerfication").html(response);
+			},
+			error : function(jqXHR, textStatus, errorMessage) {
+				$.unblockUI();
+			}
+
+		});
+	}
+	/*]]>*/
+</script>
+	</section>
+</body>
+</html>

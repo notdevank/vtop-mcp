@@ -17,6 +17,9 @@ vtop marks      every assessment: max, weightage, scored, weighted
 vtop grades     grade history by exam month, with CGPA
 vtop profile    your details as label/value rows
 vtop fees       receipts and total paid
+vtop library    library dues
+vtop screens    every menu screen VTOP publishes, with its route
+vtop screen X   read any screen generically (tables + details)
 vtop week       the whole weekly timetable
 vtop events     scheduled events, with dates and organizers
 vtop capture    dump raw HTML so parsers can be written/revised
@@ -102,6 +105,10 @@ $ vtop status
 | `vtop grades [--json]` | Every graded course by exam month, CGPA and credits |
 | `vtop profile [--json]` | Profile as label/value rows |
 | `vtop fees [--json]` | Receipts, total paid, payment breakdown |
+| `vtop library [--json]` | Library dues (Koha / LibSys) |
+| `vtop transfers [--json]` | Online transfer bank and transactions |
+| `vtop screens [--group] [--json]` | All 116 menu screens with routes |
+| `vtop screen <route\|label> [--limit] [--json]` | Generic reader: details, tables, text |
 | `vtop attendance [--semester] [--json]` | Attended/total per course, %, debar status |
 | `vtop cgpa [--json]` | CGPA, earned credits, credits required |
 | `vtop assignments [--json]` | Upcoming digital assignments |
@@ -117,9 +124,10 @@ The same client is exposed over stdio for an agent:
 .venv/bin/python -m vtop_mcp.mcp_server
 ```
 
-Seventeen read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
+Twenty-one read-only tools: `session_status`, `cgpa`, `courses`, `attendance`,
 `semesters`, `timetable`, `classes_today`, `week`, `exams`, `marks`, `grades`,
-`profile`, `fees`, `assignments`, `events`, `feedback`, `proctor_message`.
+`profile`, `fees`, `library_dues`, `transfers`, `list_screens`, `read_screen`,
+`assignments`, `events`, `feedback`, `proctor_message`.
 
 Expected failures (expired session, changed markup) come back as `ToolError`,
 whose text the model actually reads — the SDK deliberately replaces arbitrary
@@ -195,6 +203,28 @@ the schedule is released. The same response is what a malformed request
 returns, so the parser treats a table-less answer as an empty schedule and the
 CLI prints the past-semester hint. That distinction cost a round of probing:
 the protocol was right all along, the term simply had no exams yet.
+
+### Coverage of all 116 screens
+
+[docs/coverage.md](docs/coverage.md) lists every menu route with its status:
+
+| status | screens |
+| --- | ---: |
+| typed (own parser + command) | 10 |
+| generic (tables via `vtop screen`) | 18 |
+| form (data appears after a choice) | 19 |
+| action + form (readable, never automated) | 13 |
+| static / informational | 51 |
+| not applicable to this account | 5 |
+
+The generic reader is what makes "every screen" true without 116 bespoke
+parsers: `vtop screen <route>` returns label/value details, every table as
+rows, and a text excerpt.
+
+**Sensitive columns are redacted in that reader.** The Credentials screen hands
+back the student's real default passwords for Gmail and Teams; any column whose
+header mentions credential, password, secret, token or OTP is masked
+(`«redacted»`) before it reaches a terminal or a model.
 
 ### Deliberately out of scope
 

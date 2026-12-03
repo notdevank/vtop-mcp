@@ -10,28 +10,14 @@ silently drop them.
 from __future__ import annotations
 
 from ..errors import ParseFailed
-from .html import document, parse_tables
+from .html import document, key_values
 
 _LABEL_MAX = 60
 
 
 def parse_key_values(markup: str) -> dict[str, str]:
     root = document(markup)
-    values: dict[str, str] = {}
-
-    for table in parse_tables(root):
-        rows = ([table.headers] if table.headers else []) + table.rows
-        for row in rows:
-            if len(row) < 2:
-                continue
-            label = row[0].strip().rstrip(":")
-            value = row[1].strip()
-            if not label or not value:
-                continue
-            if len(label) > _LABEL_MAX:
-                continue
-            # First occurrence wins: pages repeat sections across accordions.
-            values.setdefault(label, value)
+    values = key_values(root, max_label=_LABEL_MAX)
 
     if not values:
         raise ParseFailed(

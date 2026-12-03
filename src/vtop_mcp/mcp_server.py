@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import endpoints as ep
+from . import menu as vtop_menu
 from .client import VtopClient
 from .errors import SessionExpired, VtopError
 from .parsers import (
@@ -32,6 +33,9 @@ from .parsers import (
     parse_exam_schedule,
     parse_grade_history,
     parse_key_values,
+    parse_library_dues,
+    parse_online_transfers,
+    parse_screen,
     parse_marks,
     parse_receipts,
     parse_feedbacks,
@@ -297,6 +301,55 @@ def profile() -> dict:
 def fees() -> dict:
     def operation(client: VtopClient) -> dict:
         return parse_receipts(client.fetch(ep.FEES_RECEIPTS))
+
+    return _call(operation)
+
+
+@server.tool(
+    description=(
+        "List VTOP's 116 menu screens: label, route and group (Academics, "
+        "Examinations, Finance, Hostels, Services...). Use it to find the route "
+        "for read_screen."
+    )
+)
+def list_screens(group: str | None = None) -> list[dict]:
+    items = vtop_menu.MENU
+    if group:
+        items = tuple(item for item in items if group.lower() in item.group.lower())
+    return [{"label": item.label, "route": item.route, "group": item.group} for item in items]
+
+
+@server.tool(
+    description=(
+        "Read any VTOP menu screen by route or label. Returns label/value details, "
+        "tables of rows, and a text excerpt. Credential, password and token "
+        "columns are always redacted."
+    )
+)
+def read_screen(route: str) -> dict:
+    def operation(client: VtopClient) -> dict:
+        try:
+            item = vtop_menu.lookup(route)
+        except KeyError as error:
+            raise RuntimeError(str(error.args[0])) from error
+        body = client.fetch_route(item.route)
+        return parse_screen(body, route=item.route, label=item.label).to_dict()
+
+    return _call(operation)
+
+
+@server.tool(description="Library dues (Koha, LibSys, total).")
+def library_dues() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_library_dues(client.fetch_route("finance/libraryPayments"))
+
+    return _call(operation)
+
+
+@server.tool(description="Online transfer configuration: chosen bank and past transactions.")
+def transfers() -> dict:
+    def operation(client: VtopClient) -> dict:
+        return parse_online_transfers(client.fetch_route("finance/getOnlineTransfer"))
 
     return _call(operation)
 

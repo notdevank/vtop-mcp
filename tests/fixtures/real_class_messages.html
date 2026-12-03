@@ -1,0 +1,63 @@
+<html>
+<head>
+	
+		<link rel="stylesheet" href="assets/css/validationEngine.jquery.css">	
+		<link rel="stylesheet" href="assets/css/sweetalert.css">	
+				<style>h3.box-title{ text-transform: capitalize;}</style>
+		
+    		
+		<script src="assets/js/jquery.validationEngine.js"></script>
+		<script src="assets/js/sweetalert.min.js"></script>
+		<script src="assets/js/validate2.js"></script>	
+		<script type="text/javascript" src="/vtop/assets/js/jquery.validationEngine-en.js"></script>		
+   	
+    <style>.panel-default>.panel-heading a[aria-expanded="false"]:after{margin-top:-25px;}
+    .panel-default>.panel-heading a[aria-expanded="true"]:after{margin-top:-25px;}</style>
+</head>
+<body class="hold-transition skin-blue-light sidebar-mini fixed">
+<div id="main-section">
+
+		<section class="content">
+			<div class="col-sm-12">
+				
+				<div class="box box-info">
+					<div class="box-header with-border">
+						<h3 class="box-title">View Class Messages Sent By Faculty</h3>
+					</div>
+
+					<div class="box-body">
+									
+							<h4 style="color : green; font-style: italic;"><span style="color: red">Note :</span> 
+								Message Will be Expired Automatically After Expired Date</h4>
+								
+								<div style="background-color: #f2dede; margin-bottom: 60px;">
+										<h3 style="text-align: center;">No Messages Sent by Faculty</h3>
+								</div> 																	
+														
+													  <script>
+													  $(function() {
+													  $(".expand").on( "click", function() {
+													    // $(this).next().slideToggle(200);
+													    $expand = $(this).find(">:first-child");
+													    
+													    if($expand.text() == "+") {
+													      $expand.text("-");
+													    } else {
+													      $expand.text("+");
+													    }
+													  });
+													});		
+													</script>
+													
+													<style>
+														span.left-arrow.pull-left{font-weight: bold;font-size: 35px;cursor: pointer;margin-right:10px;}																											    													
+													</style>
+													
+							</div>
+						</div>					
+					</div>
+
+				</section>							
+	</div>
+</body>
+</html>

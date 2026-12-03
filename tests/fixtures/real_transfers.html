@@ -1,0 +1,669 @@
+<html>
+<!--<head th:include="layouts/header :: style_sheets">-->
+<head>
+<link rel="stylesheet" href="assets/plugins/css/validationEngine.jquery.css">
+	<script src="assets/plugins/jquery.validate.min.js"></script>
+		<script src="assets/plugins/jquery.validationEngine-en.js"></script>
+		<script src="assets/plugins/jquery.validationEngine.js"></script>
+			<script src="assets/plugins/validate2.js"></script>
+			
+	<link rel="stylesheet" href="assets/plugins/css/sweetalert.css">	
+					
+			
+		<link rel="stylesheet" href="assets/css/validationEngine.jquery.css">
+		<link rel="stylesheet" href="assets/summernote/summernote.css">
+		<link rel="stylesheet" href="assets/css/daterangepicker.css">
+		<link rel="stylesheet" href="assets/css/bootstrap-timepicker.min.css">
+		<link rel="stylesheet" href="assets/css/bootstrap-datetimepicker.css">			
+		<link rel="stylesheet" href="assets/css/datepicker3.css">
+		<link rel="stylesheet" href="assets/css/sweetalert.css">
+		<link rel="stylesheet" href="assets/css/jquery.dataTables.min.css">
+		<link rel="stylesheet" href="assets/css/datatables.min.css">
+		<link rel="stylesheet" href="assets/css/datatables.css">		
+		<link rel="stylesheet" href="assets/css/datepicker3.css">
+		<link rel="stylesheet" href="assets/css/bootstrap-multiselect.css">
+		
+   
+          		
+		<script src="assets/js/jquery.validate.min.js"></script>
+		<script src="assets/js/jquery.validationEngine-en.js"></script>
+		<script src="assets/js/jquery.validationEngine.js"></script>
+		<script src="assets/js/validate2.js"></script>
+		<script src="assets/js/summernote/summernote.min.js" charset="utf-8"></script>
+		<script src="assets/js/daterangepicker.js"></script>
+		<script src="assets/js/bootstrap-datepicker.js"></script>
+		<script src="assets/js/bootstrap-timepicker.min.js"></script>
+				<script src="assets/js/bootstrap-multiselect.js"></script>
+		
+ 			
+		<script src="assets/js/sweetalert.min.js"></script>
+		<script src="assets/js/jquery.dataTables.min.js"></script>		
+		<script src="assets/js/datatables.js"></script>  
+    	<script src="assets/js/datatables.min.js"></script>	
+		<script src="assets/js/bootstrap-datepicker.js"></script>
+   	
+          		
+          
+	<script src="assets/plugins/sweetalert.min.js"></script>
+	
+<base href="https://vtop.vit.ac.in/vtop/">
+</head>
+<body>
+<!-- Main content -->
+<section class="content" id="main-section">
+<div class="col-md-12 col-md-11" style="float:none;margin-top: 30px;">
+<div class="box box-info">
+<div class="box-header with-border">
+	<h3 class="box-title">Online Money Transfer Details</h3>
+</div>
+
+<div class="box-body">
+
+<form class="form-horizontal" id="onlineTransferForm" name="onlineTransferForm" autocomplete="off" enctype="multipart/form-data">
+	  
+	   <input type="hidden" name="_csrf" value="903e5452-5229-42bb-b0dd-9217d1f12bc6"> 
+	  
+	<input type="hidden" name="authorizedID" id="authorizedID" value="21BCE0000">
+	<input type="hidden" name="transId" id="transId" value="0">
+		<!-- <input type="text" name="fileFlag" id="fileFlag" th:value="${fileFlag}" /> -->
+	
+	
+	<div class="col-sm-12 form-group table-responsive">
+	<table class="customTable">
+	<!-- <table class="table table-bordered" style="border-color: #bbcbfd;"> -->
+	    <tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Application Number</td>
+			<td style="background-color: #f5dee7;"><b>0000000000</b> 
+			<input class="form-control" type="hidden" id="applNo" name="applNo" value="0000000000">
+			</td>
+	    </tr>
+	    
+	     <tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Register Number</td>
+			<td style="background-color: #f5dee7;"><b>21BCE0000</b> 
+			<input class="form-control" type="hidden" id="regNo" name="regNo" value="21BCE0000">
+			</td>
+	    </tr>
+	    
+	    <tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Student Name</td>
+			<td style="background-color: #f5dee7;"><b>STUDENT ONE</b> </td>
+	    </tr>
+	    
+	     <tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Program</td>
+			<td style="background-color: #f5dee7;"><b>Mechanical Engineering</b> </td>
+	    </tr>
+	    
+	    
+	    <tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Payment Year</td>
+			<td style="background-color: #f5dee7;"><b>2026</b> 
+			<input class="form-control" type="hidden" id="year" name="year" value="0000000000">
+			</td>
+	    </tr>
+						
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Transaction  Purpose</td>
+			<td style="background-color: #f5dee7; font-weight: bold; width: 35%;">
+			
+				<input type="Radio" name="feestype" id="feestype" value="1" onclick="javascript:viewInvoice(1);">
+				<label for="R1">Tution Fees</label>
+				
+				<input type="Radio" name="feestype" id="feestype" value="2" onclick="javascript:viewInvoice(2);">
+				<label for="R2">Hostel Fees</label>
+				
+				<input type="Radio" name="feestype" id="feestype" value="3" onclick="javascript:viewInvoice(3);">
+				<label for="R2">Tution Fees and  Hostel Fees</label>
+				
+				<input type="Radio" name="feestype" id="feestype" value="4" onclick="javascript:viewInvoice(3);">
+				<label for="R4">Others</label>
+
+				<div id="invoiceFragmentid">
+					
+						
+					
+				</div>
+			</td>
+		</tr>
+					 
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Amount</td>
+			<td style="background-color: #f5dee7;">
+			<input class="form-control" type="text" id="amount" name="amount" value="" maxlength="11" onblur="extractNumber(this,0,false);" onkeyup="extractNumber(this,0,false)"></td>
+		</tr>
+						
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Currency Code</td>
+			<td style="background-color: #f5dee7;">
+				<select class="form-control" id="currenciescode" name="currenciescode">
+			        <option value="">-- Select --</option>
+					<option value="1">INR</option>
+					<option value="2">USD</option>
+					<option value="3">EURO</option>
+				</select>
+			</td>
+		</tr>
+		
+		
+	
+		
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Transaction Type</td>
+			<td style="background-color: #f5dee7; font-weight: bold; width: 35%;">
+				<input type="Radio" name="transtype" id="transtype" value="1" onclick="javascript:viewBank(1);">
+				<label for="T1">Online Transfer</label>
+			
+			
+				<input type="Radio" name="transtype" id="transtype" value="2" onclick="javascript:viewBank(2);">
+				<label for="T1">DD</label>
+				
+			 <!-- <div  id="ddFragmentId"  th:fragment="ddFragment" th:text="${ddShow == 1}" >  -->
+			<!-- 	<div  th:fragment="ddFragment"  > -->
+				<div id="ddFragmentId" style="display: none;">
+				<table class="customTable">
+					<tr class="tableHeader">
+						<td><b>Bank Name</b></td>
+						 <td>DDNO</td>
+					</tr>
+					<tr class="tableContant">
+						<td>
+							<select class="form-control" id="bank" name="bank">
+								<option value="">Selected</option>
+								<option value="0">-</option>
+								<option value="86">ALAWVAL BANK</option>
+								<option value="1">ALLAHABAD BANK</option>
+								<option value="2">ANDHRA BANK</option>
+								<option value="39">AS PER LIST</option>
+								<option value="3">AXIS BANK LTD</option>
+								<option value="82">Bandhan  Bank</option>
+								<option value="61">BANK OF AMERICA</option>
+								<option value="4">BANK OF BARODA</option>
+								<option value="53">BANK OF CEYLON</option>
+								<option value="5">BANK OF INDIA</option>
+								<option value="58">BANK OF MAHARASHTRA</option>
+								<option value="45">BANK OF NEW YORK</option>
+								<option value="80">BHARATIYA MAHILA BANK</option>
+								<option value="6">CANARA BANK</option>
+								<option value="7">CENTRAL BANK OF INDIA</option>
+								<option value="47">CHASE MANHATTAN BABK</option>
+								<option value="44">CITI BANK N.A</option>
+								<option value="8">CITY UNION BANK LTD</option>
+								<option value="9">CORPORATION BANK</option>
+								<option value="75">DBS BANK LTD</option>
+								<option value="79">DCB BANK</option>
+								<option value="10">DENA BANK</option>
+								<option value="11">DEUTSCHE BANK</option>
+								<option value="12">DHANLAXMI BANK</option>
+								<option value="59">DIAMOND TURST BANK </option>
+								<option value="84">Equitas Small Finance Bank Ltd</option>
+								<option value="48">HABIB AMERICAN BANK</option>
+								<option value="60">HABIB BANK LTD</option>
+								<option value="13">HDFC BANK LTD</option>
+								<option value="43">HSBC BANK USA N.A</option>
+								<option value="14">ICICI BANK LTD</option>
+								<option value="15">IDBI BANK LTD</option>
+								<option value="87">IDFC FIRST BANK</option>
+								<option value="38">INDIAN BANK</option>
+								<option value="16">INDIAN OVERSEAS BANK</option>
+								<option value="17">INDUSLND BANK LTD</option>
+								<option value="18">ING VYSYA BANK LTD</option>
+								<option value="88">Jharkhand Rajya Gramin Bank</option>
+								<option value="57">J K BANK</option>
+								<option value="42">JP MORGAN CHASE BANK N.A</option>
+								<option value="65">JSKBMR</option>
+								<option value="69">KARNATAKA BANK LTD</option>
+								<option value="19">KARUR VYSYA BANK</option>
+								<option value="66">KOTAK MAHINDRA BANK</option>
+								<option value="78">LAKSHMI VILAS BANK</option>
+								<option value="46">MASHREQ BANK PSC</option>
+								<option value="64">NARMADA MALWA GRAMIN BANK </option>
+								<option value="51">NATIONAL BANK OF KUWATIT SAK</option>
+								<option value="72">OMAN ARAB BANK S A O C </option>
+								<option value="20">ORIENTAL BANK OF COMMERCE</option>
+								<option value="71">PALLAVAN GRAMA BANK </option>
+								<option value="67">PUNJAB AND SIND BANK</option>
+								<option value="21">PUNJAB NATIONAL BANK</option>
+								<option value="74">RATNAKAR BANK </option>
+								<option value="83">RBL BANK</option>
+								<option value="41">STANDARD CHARTERED BANK</option>
+								<option value="81">STATE BANK OF BIKANER JAIPUR</option>
+								<option value="22">STATE BANK OF HYDERABAD</option>
+								<option value="23">STATE BANK OF INDIA</option>
+								<option value="24">STATE BANK OF MYSORE</option>
+								<option value="63">STATE BANK OF PATIALA</option>
+								<option value="25">STATE BANK OF TRAVANCORE</option>
+								<option value="26">SYNDICATE BANK</option>
+								<option value="27">TAICO BANK LTD</option>
+								<option value="28">TAMILNAD MERCANTILE BANK LTD</option>
+								<option value="50">THE BANK OF NEW YORK</option>
+								<option value="29">THE CATHOLIC SYRIAN BANK LTD</option>
+								<option value="30">THE FEDERAL BANK LTD</option>
+								<option value="55">THE JAMMU KASHMIR BANK LTD</option>
+								<option value="31">THE KARNATAKA BANK LTD</option>
+								<option value="32">THE LAKSHMI VILAS BANK LTD</option>
+								<option value="33">THE SOUTH INDIAN BANK LTD</option>
+								<option value="34">THE VELLORE DC CO-OP BANK LTD</option>
+								<option value="35">UCO BANK</option>
+								<option value="36">UNION BANK OF INDIA</option>
+								<option value="62">UNITED BANK LIMITED</option>
+								<option value="52">UNITED BANK OF INDIA</option>
+								<option value="37">VIJAYA BANK</option>
+								<option value="49">WACHOVIA BANK NA</option>
+								<option value="40">WELLS FARGO BANK N.A</option>
+								<option value="73">WESTPAC BANK COR</option>
+								<option value="56">YES BANK</option>
+							</select>
+						</td>
+						<td><input type="text" name="ddno" id="ddno" value=""></td>
+		  			</tr>
+				</table>
+				</div>
+		<!-- 	</div> -->
+			</td>	
+		</tr>
+		
+		<tr class="tableContent">
+		<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Bank Account Holder Name </td>
+		<td style="background-color: #f5dee7;">
+		<input class="form-control" type="text" id="accholdername" name="accholdername" value=""></td>
+		</tr>
+		
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Bank Transaction Number/UTR Number </td>
+			<td style="background-color: #f5dee7;">
+			<input class="form-control" type="text" id="banktransno" name="banktransno" value=""></td>
+		</tr>
+		
+		<tr>
+				 <td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">Remarks </td>
+		          <td style="background-color: #f5dee7;">
+		
+					<textarea class="form-control" style="resize: none;" id="remark" name="remark" rows="5" cols="50" onblur="textCounter(this,this.form.counter,100);" onkeyup="textCounter(this,this.form.counter,100);" onkeypress="return blockSpecialChar1(event)"></textarea><br>
+										<span style="margin: 10px 0; float: left;"><input onblur="textCounter(this.form.recipients,this,100);" onfocus="this.blur();" tabindex="1" maxlength="3" size="1" value="100" name="counter"> Characters Left</span>
+										
+										
+			         </td>			
+										
+									
+		</tr>
+						
+		<tr class="tableContent">
+			<td style="background-color: #bbcbfd; font-weight: bold; width: 35%;">
+				Click here to Upload the transaction statemen t <span style="color: red;">[Max. 1 MB, preferably PDF]</span>
+			</td>
+			<td style="background-color: #f5dee7;">
+				<input type="hidden" name="toUpload" value="Yes">
+				<input type="file" tabindex="12" class="form-control" accept="image/jpg, image/jpeg, image/png, application/pdf" id="accountImageDoc" name="accountImageDoc">
+		    </td>
+	 </tr>
+	 
+	 
+						
+	</table>
+	 
+	 <div class="col-md-12 " style="text-align: center; background-color: white;">
+		<h4 style="color: green;"></h4>
+		<br>
+						
+						
+				<button type="submit" class="btn btn-primary">Submit</button>
+				<p class="text text-primary" style="font-weight: bold;"></p>
+			
+			
+						
+					
+						<br> <br>
+					</div>
+					
+		<div class="form-group text-center">
+											<span id="upload-file-message" style="color: red;"></span>
+										</div>
+					
+		<div class="box-body" style="overflow-x:auto;">
+    
+    <table class="table table-bordered">
+		<tr class="tableHeader">
+			<td><b>Year </b></td>
+			<td><b>Amount </b></td>
+			<td><b>Currency Code </b></td>
+			<td><b>Transaction Purpose</b></td>
+			<td><b>Transaction Type</b></td>
+			<td><b>Transaction Date</b></td>
+<!-- 			<td><b>Transaction Status</b></td> 
+ -->			<td><b>View</b></td>
+			<!-- <td><b>Edit</b></td> -->
+			<!-- <td><b>View Document</b></td>
+			<td style="font-weight: bold;">Edit</td>
+			 -->
+		</tr>
+							
+	</table>
+    </div>			
+					
+					
+	</div>
+
+				
+
+			</form>
+			</div>
+			</div>
+		</div>
+		
+		<script type="text/javascript">
+			/*<![CDATA[*/
+				
+			    jQuery(document).ready(function()
+							{
+								
+						  
+								// binds form submission and fields to the validation engine
+								
+								jQuery("#onlineTransferForm").validationEngine('attach',  
+								{
+									autoHidePrompt:true, binded:false,
+									onValidationComplete: function(form, status)
+									{								
+										if (status){									
+											onclick=onlineTransferDetail();			
+										}
+										
+					  				}  
+								});
+							});		                
+		 
+				
+
+		
+ 
+			function onlineTransferDetail() {
+				
+				
+				
+				
+				var myform = document.getElementById("onlineTransferForm");
+				
+				var authorizedID = document.getElementById("authorizedID").value;
+                var now = new Date();
+				
+				
+				var amount=document.getElementById("amount").value;		
+				var currenciescode=document.getElementById("currenciescode").value;	
+				var transtype=document.getElementById("transtype").value;	
+				var accholdername=document.getElementById("accholdername").value;	
+				var banktransno=document.getElementById("banktransno").value;	
+				var accountImageDoc=document.getElementById("accountImageDoc").value;	
+				
+				
+				
+				if (( myform.feestype[0].checked == false ) && ( myform.feestype[1].checked == false )  && ( myform.feestype[2].checked == false ) && ( myform.feestype[3].checked == false ))
+				{
+					swal("Select the transaction purpose");
+					return false;
+				}
+				
+				
+				
+				if (amount == "")
+				{
+					swal("enter the amount.");
+					return false;
+				}
+				
+				if (currenciescode == "")
+				{
+					swal("Select the currency.");
+					return false;
+				}
+				
+				if (( myform.transtype[0].checked == false ) && ( myform.transtype[1].checked == false ) )
+				{
+					swal("Select the transaction type.");
+					return false;
+				}
+				
+				if (accholdername == "")
+				{
+					swal("Enter the account holder name.");
+					return false;
+				}
+				
+				if (banktransno == "")
+				{
+					swal("Enter the bank transaction number.");
+					return false;
+				}
+				
+				if (accountImageDoc == "")
+				{
+					swal("Kindly upload the relavant Document.");
+					return false;
+				}
+				
+				
+				
+				var now = new Date();
+				fd = new FormData(myform);
+				
+				 $.blockUI({
+						message : '<img src="assets/img/482.GIF"> loading... Just a moment...'
+					}); 
+				
+				$.ajax({
+							url : "studentBankInformation/OnlineTransfer",
+							type : "POST",
+							data : fd,
+							cache : false,
+							processData : false,
+							contentType : false,
+							success : function(response) {
+								$("#main-section").html(response);
+								$.unblockUI();
+
+							},
+							error : function(jqXHR, textStatus, errorMessage) {
+								$.unblockUI();
+								$("#upload-file-message").text(
+										errorMessage + "Error while Editing");
+							}
+						});
+				
+				$("html, body").animate({
+					scrollTop : 0
+			  }, "slow"); 
+
+			}
+
+		 
+		
+			function editOnlineTransfer(id) {		
+				
+				
+				$.blockUI({
+						message : '<img src="assets/img/482.GIF"> loading... Just a moment...'
+					});
+					
+				
+				
+				var myform = document.getElementById("onlineTransferForm");
+				var authorizedID = document.getElementById("authorizedID").value;
+			
+	            var csrfName = "_csrf";
+	            var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+				
+				var now = new Date();
+					$.ajax({
+							url : "studentBankInformation/editOnlineTransfer",
+							type : "POST",									
+							data : csrfName + "=" + csrfValue + "&transactionId="+id+"&x="+now.toUTCString()+"&authorizedID="+authorizedID,
+							//For Progress Bar
+							success : function(response) {
+								$.unblockUI();
+								$("#main-section").html(response);
+
+							},
+							error : function(jqXHR, textStatus,
+									errorMessage) {
+								$.unblockUI();
+								$("#upload-file-message")
+										.text(
+												errorMessage
+														+ "Error while Updation");
+							}
+						});
+				$("html, body").animate({
+					scrollTop : 0
+				}, "slow");
+			}			
+           
+			
+function viewInvoice(id) {		
+				
+						$.blockUI({
+						message : '<img src="assets/img/482.GIF"> loading... Just a moment...'
+					});
+					
+			
+				
+				var myform = document.getElementById("onlineTransferForm");
+				var authorizedID = document.getElementById("authorizedID").value;
+	            var csrfName = "_csrf";
+	            var csrfValue = "903e5452-5229-42bb-b0dd-9217d1f12bc6";
+				
+				
+				var now = new Date();
+					$.ajax({
+							url : "studentBankInformation/onlineTransferInvoice",
+							type : "POST",									
+							data : csrfName + "=" + csrfValue + "&purposeId="+id+"&x="+now.toUTCString()+"&authorizedID="+authorizedID,
+							//For Progress Bar
+							success : function(response) {
+								$.unblockUI();
+								$("#invoiceFragmentid").html(response);
+
+							},
+							error : function(jqXHR, textStatus,
+									errorMessage) {
+								$.unblockUI();
+								$("#upload-file-message")
+										.text(errorMessage
+														+ "Error while Updation");
+							}
+						});
+				$("html, body").animate({
+					scrollTop : 0
+				}, "slow");
+			}
+
+
+function viewBank(id) {		
+	
+	
+	
+	if (id == 2) {
+		
+		document.getElementById('ddFragmentId').style.display = 'block';
+	} else {
+		document.getElementById('ddFragmentId').style.display = 'none';
+	}
+	
+	
+/* 	$.blockUI({
+			message : '<img src="assets/img/482.GIF"> loading... Just a moment...'
+		}); */
+		
+	/* if (id == 2) {
+		
+		document.getElementById('ddFragmentId').style.visibility = 'visible';
+		
+		
+		
+	} else {
+		document.getElementById('ddFragmentId').style.display = 'hidden';
+	} */
+	
+	
+	/* var myform = document.getElementById("onlineTransferForm");
+	var authorizedID = document.getElementById("authorizedID").value;
+
+	
+	
+	var now = new Date();
+		$.ajax({
+				url : "studentBankInformation/onlineTransferDD",
+				type : "POST",									
+				data : "transType="+id+"&x="+now.toUTCString()+"&authorizedID="+authorizedID,
+				//For Progress Bar
+				success : function(response) {
+					$.unblockUI();
+					$("#ddFragmentId").html(response);
+					
+
+				},
+				error : function(jqXHR, textStatus,
+						errorMessage) {
+					$.unblockUI();
+					$("#upload-file-message")
+							.text(
+									errorMessage
+											+ "Error while Updation");
+				}
+			});
+	$("html, body").animate({
+		scrollTop : 0
+	}, "slow"); */
+}			
+			
+	
+			
+			function showText(obj) {
+				if (obj.value == 'Yes') {
+					document.getElementById('accountImageDoc').style.display = 'block';
+
+				} else if (obj.value == 'No') {
+					document.getElementById('accountImageDoc').style.display = 'none';
+
+				}
+				return;
+			}
+			
+			
+
+			/*]]>*/
+		</script>
+		
+		<script type="text/javascript">
+			function blockSpecialChar1(e)
+			{
+			  var regex = new RegExp("^[a-zA-Z0-9., ]+$");
+			    var key = String.fromCharCode(!event.charCode ? event.which : event.charCode);
+			    if (!regex.test(key)) {
+			       event.preventDefault();
+			       return false;
+			    }
+			}
+			
+					
+			function textCounter(field, countfield, maxlimit)
+			{
+				if (field.value.length > maxlimit)
+				{
+					field.value = field.value.substring(0, maxlimit);
+					field.blur();
+					field.focus();
+					return false;
+				}
+				else
+				{
+					countfield.value = maxlimit	- field.value.length;
+				}
+			}
+   		</script>
+
+
+	</section>
+
+
+</body>
+</html>

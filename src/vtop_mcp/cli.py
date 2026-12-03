@@ -21,6 +21,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import endpoints as ep
+from . import menu
 from .client import VtopClient
 from .endpoints import DASHBOARD_ENDPOINTS
 from .errors import VtopError
@@ -38,6 +39,9 @@ from .parsers import (
     has_marks,
     parse_grade_history,
     parse_key_values,
+    parse_library_dues,
+    parse_online_transfers,
+    parse_screen,
     parse_marks,
     parse_receipts,
     parse_fees_intimation,
@@ -581,6 +585,132 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_screens(args: argparse.Namespace) -> int:
+    items = menu.MENU
+    if args.group:
+        items = tuple(item for item in items if args.group.lower() in item.group.lower())
+    if args.json:
+        json.dump([{"label": i.label, "route": i.route, "group": i.group} for i in items], sys.stdout, indent=2)
+        print()
+        return 0
+    table = Table(title=f"VTOP menu · {len(items)} screens", header_style="bold")
+    table.add_column("group", style="dim")
+    table.add_column("label")
+    table.add_column("route", overflow="fold")
+    for item in items:
+        table.add_row(item.group, item.label, item.route)
+    console.print(table)
+    return 0
+
+
+def cmd_screen(args: argparse.Namespace) -> int:
+    try:
+        item = menu.lookup(args.target)
+    except KeyError as error:
+        error_console.print(f"[red]{error.args[0]}[/]")
+        return 2
+    try:
+        client = _load_client(args)
+        try:
+            body = client.fetch_route(item.route)
+        finally:
+            client.close()
+        screen = parse_screen(body, route=item.route, label=item.label)
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump(screen.to_dict(), sys.stdout, indent=2)
+        print()
+        return 0
+
+    console.print(f"[bold]{item.label}[/] [dim]· {item.route}[/]")
+    if screen.title and screen.title != item.label:
+        console.print(f"  [dim]{screen.title}[/]")
+    if screen.redacted:
+        console.print("  [yellow]⚠ sensitive columns masked[/]")
+
+    if screen.details:
+        table = Table(show_header=False, box=None, padding=(0, 2))
+        table.add_column(style="dim", overflow="fold")
+        table.add_column(overflow="fold")
+        for key, value in list(screen.details.items())[: args.limit]:
+            table.add_row(key, value)
+        console.print(table)
+
+    for index, view in enumerate(screen.tables):
+        if not view.rows and not any(view.headers):
+            continue
+        table = Table(header_style="bold", title=f"table {index + 1}" if len(screen.tables) > 1 else None)
+        headers = [h for h in view.headers] or [f"c{i + 1}" for i in range(len(view.rows[0]) if view.rows else 0)]
+        for header in headers:
+            table.add_column(header[:40], overflow="fold")
+        for row in view.rows[: args.limit]:
+            padded = list(row) + [""] * (len(headers) - len(row))
+            table.add_row(*padded[: len(headers)])
+        console.print(table)
+        if view.truncated or len(view.rows) > args.limit:
+            console.print(f"  [dim]truncated to {args.limit} rows[/]")
+
+    if not screen.details and not screen.tables:
+        console.print(f"  [dim]{screen.text[:600]}[/]")
+    return 0
+
+
+def cmd_library(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+        try:
+            dues = parse_library_dues(client.fetch_route("finance/libraryPayments"))
+        finally:
+            client.close()
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(dues, sys.stdout, indent=2)
+        print()
+        return 0
+    total = dues["total"] or 0.0
+    style = "red" if total > 0 else "green"
+    console.print(f"[{style}]Library due ₹{total:,.2f}[/]")
+    console.print(f"  [dim]Koha ₹{dues['koha'] or 0:,.2f} · LibSys ₹{dues['libsys'] or 0:,.2f}[/]")
+    return 0
+
+
+def cmd_transfers(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+        try:
+            result = parse_online_transfers(client.fetch_route("finance/getOnlineTransfer"))
+        finally:
+            client.close()
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(result, sys.stdout, indent=2)
+        print()
+        return 0
+    if not result["configured"]:
+        console.print("[dim]No online transfer configured on the portal.[/]")
+        return 0
+    console.print(f"[bold]Bank[/] {result['bank'] or '—'} · {len(result['transactions'])} transaction(s)")
+    if result["transactions"]:
+        table = Table(header_style="bold")
+        for column in ("year", "amount", "currency", "purpose", "type", "date"):
+            table.add_column(column)
+        for row in result["transactions"]:
+            table.add_row(
+                str(row.get("year", "")),
+                f"₹{row['amount']:,.2f}" if row.get("amount") is not None else "—",
+                row.get("currency", ""),
+                row.get("purpose", ""),
+                row.get("type", ""),
+                row.get("date", ""),
+            )
+        console.print(table)
+    return 0
+
+
 def cmd_marks(args: argparse.Namespace) -> int:
     try:
         chosen, _ = _choose_semester(args, ep.MARKS_PAGE)
@@ -952,6 +1082,25 @@ def build_parser() -> argparse.ArgumentParser:
     exams.add_argument("--semester", help="semester id or label (default: newest)")
     exams.add_argument("--json", action="store_true")
     exams.set_defaults(func=cmd_exams)
+
+    screens = sub.add_parser("screens", help="every VTOP menu screen and its route")
+    screens.add_argument("--group", help="filter by menu group")
+    screens.add_argument("--json", action="store_true")
+    screens.set_defaults(func=cmd_screens)
+
+    screen = sub.add_parser("screen", help="read any menu screen generically")
+    screen.add_argument("target", help="route or menu label, e.g. 'Class Messages'")
+    screen.add_argument("--limit", type=int, default=40, help="max rows per table")
+    screen.add_argument("--json", action="store_true")
+    screen.set_defaults(func=cmd_screen)
+
+    library = sub.add_parser("library", help="library dues")
+    library.add_argument("--json", action="store_true")
+    library.set_defaults(func=cmd_library)
+
+    transfers = sub.add_parser("transfers", help="online transfer configuration and transactions")
+    transfers.add_argument("--json", action="store_true")
+    transfers.set_defaults(func=cmd_transfers)
 
     marks = sub.add_parser("marks", help="per-assessment marks for a semester")
     marks.add_argument("--semester", help="semester id or label (default: newest)")
