@@ -1,0 +1,427 @@
+"""The `vtop` command line.
+
+Shape of the tool: one interactive command (`login`) that captures a browser
+session, one diagnostic (`doctor`), one dump (`capture`), and then thin verbs
+over parsers. Everything prints human output and exits non-zero with an
+actionable hint on failure.
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import logging
+import sys
+import time
+from pathlib import Path
+
+from rich.console import Console
+from rich.table import Table
+
+from . import endpoints as ep
+from .client import VtopClient
+from .endpoints import DASHBOARD_ENDPOINTS
+from .errors import VtopError
+from .parsers import overall_attendance, parse_cgpa, parse_courses, under_threshold
+from .portal import describe, discover_login_challenge
+from .session import Session, default_session_path
+from .tokens import mask
+
+console = Console(stderr=False)
+error_console = Console(stderr=True)
+
+ATTENDANCE_WARN = 75.0
+
+
+# --------------------------------------------------------------------------- helpers
+def _setup_logging(verbose: bool) -> None:
+    level = logging.DEBUG if verbose else logging.WARNING
+    logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
+
+
+def _load_client(args: argparse.Namespace) -> VtopClient:
+    """Build a client bound to the saved session."""
+    session_path = Path(args.session).expanduser() if getattr(args, "session", None) else None
+    session = Session.load(session_path)
+    return VtopClient(session=session)
+
+
+def _die(error: VtopError) -> int:
+    error_console.print(f"[bold red]✗[/] {error}")
+    if error.hint:
+        error_console.print(f"  [dim]{error.hint}[/]")
+    return 1
+
+
+def _attendance_style(value: float | None) -> str:
+    if value is None:
+        return "dim"
+    if value < ATTENDANCE_WARN:
+        return "bold red"
+    if value < 80:
+        return "yellow"
+    return "green"
+
+
+# --------------------------------------------------------------------------- commands
+def cmd_login(args: argparse.Namespace) -> int:
+    raw_cookie = args.cookie
+    if raw_cookie == "-":
+        raw_cookie = sys.stdin.read().strip()
+    if not raw_cookie:
+        console.print(
+            "\n[bold]Log in once in your browser, then hand the session to this tool.[/]\n"
+            "  1. Open [cyan]https://vtop.vit.ac.in/vtop/login[/] and log in normally.\n"
+            "  2. Open DevTools → [bold]Application[/] → [bold]Cookies[/] → "
+            "[cyan]https://vtop.vit.ac.in[/].\n"
+            "  3. Copy the value of [bold]JSESSIONID[/] (or paste the whole "
+            "[bold]Cookie:[/] request header from the Network tab).\n"
+        )
+        raw_cookie = getpass.getpass("Paste the JSESSIONID / Cookie header: ").strip()
+        if not raw_cookie:
+            error_console.print("[red]Nothing pasted; nothing to do.[/]")
+            return 2
+
+    try:
+        cookies = VtopClient.parse_cookie_header(raw_cookie)
+    except VtopError as error:
+        return _die(error)
+
+    session_path = Path(args.session).expanduser() if args.session else None
+    client = VtopClient()
+    try:
+        session = client.authenticate(cookies, landing_url=args.url)
+    except VtopError as error:
+        client.close()
+        return _die(error)
+    finally:
+        client.close()
+
+    saved = session.save(session_path)
+    console.print(
+        f"[bold green]✓[/] Session captured and saved to [cyan]{saved}[/]\n"
+        f"  authorizedID [dim]{mask(session.authorized_id)}[/] · "
+        f"csrf [dim]{mask(session.csrf)}[/]\n"
+        f"  [dim]VTOP sessions are short-lived; when `vtop status` says expired, "
+        f"repeat `vtop login`.[/]"
+    )
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+    try:
+        session = client.require_session()
+        alive = client.liveness()
+    except VtopError as error:
+        return _die(error)
+    finally:
+        client.close()
+
+    if alive:
+        console.print(
+            f"[bold green]● live[/]  session age {session.describe_age()} · "
+            f"authorizedID [dim]{mask(session.authorized_id)}[/]"
+        )
+        return 0
+    error_console.print("[bold red]● expired[/]  VTOP no longer accepts this session.")
+    error_console.print("  [dim]Run `vtop login` to capture a fresh one.[/]")
+    return 1
+
+
+def cmd_logout(args: argparse.Namespace) -> int:
+    session_path = Path(args.session).expanduser() if args.session else None
+    removed = Session.delete(session_path)
+    console.print("[green]✓[/] Session file removed." if removed else "[dim]No session file existed.[/]")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    console.print(f"[bold]vtop-mcp doctor[/]  base [cyan]{args.base_url}[/]\n")
+
+    try:
+        challenge = discover_login_challenge(args.base_url)
+    except VtopError as error:
+        _die(error)
+        challenge = None
+
+    if challenge is not None:
+        mark = "[green]✓[/]" if challenge.reachable else "[red]✗[/]"
+        console.print(f"  {mark} portal: {describe(challenge)}")
+        if challenge.sitekey:
+            console.print(f"    [dim]reCAPTCHA sitekey {challenge.sitekey}[/]")
+
+    session_path = Path(args.session).expanduser() if args.session else default_session_path()
+    if session_path.exists():
+        try:
+            session = Session.load(session_path)
+        except VtopError as error:
+            console.print(f"  [red]✗[/] saved session unreadable: {error}")
+        else:
+            console.print(
+                f"  [green]✓[/] saved session: age {session.describe_age()}, "
+                f"authorizedID {mask(session.authorized_id)}"
+            )
+            console.print(f"    [dim]{session_path}[/]")
+    else:
+        console.print(f"  [yellow]·[/] no saved session at [dim]{session_path}[/]")
+
+    console.print(
+        "\n[dim]If the challenge is reCAPTCHA, a scripted login is impossible by design —\n"
+        "log in through the browser and use `vtop login` with the resulting cookie.[/]"
+    )
+    return 0 if challenge is None or challenge.reachable else 1
+
+
+def cmd_endpoints(args: argparse.Namespace) -> int:
+    table = Table(title="VTOP endpoints", show_lines=False, header_style="bold")
+    table.add_column("name")
+    table.add_column("method")
+    table.add_column("path", min_width=40, overflow="fold")
+    table.add_column("description", overflow="fold")
+    for endpoint in ep.ENDPOINTS.values():
+        table.add_row(endpoint.name, endpoint.method, endpoint.path, endpoint.description)
+    console.print(table)
+    return 0
+
+
+def _capture_dir(base: str | None) -> Path:
+    root = Path(base).expanduser() if base else Path("captures") / time.strftime("%Y%m%d-%H%M%S")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def cmd_capture(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+
+    targets = (
+        [ep.lookup(args.endpoint)] if args.endpoint else list(DASHBOARD_ENDPOINTS)
+    )
+    destination = _capture_dir(args.out)
+    table = Table(title=f"captures → {destination}", header_style="bold")
+    table.add_column("endpoint")
+    table.add_column("bytes", justify="right")
+    table.add_column("note")
+
+    failures = 0
+    try:
+        for endpoint in targets:
+            try:
+                body = client.fetch(endpoint)
+            except VtopError as error:
+                failures += 1
+                table.add_row(endpoint.name, "—", f"[red]{error}[/]")
+                continue
+            path = destination / f"{endpoint.name}.html"
+            path.write_text(body, encoding="utf-8")
+            table.add_row(endpoint.name, str(len(body)), "[green]ok[/]")
+    finally:
+        client.close()
+
+    console.print(table)
+    return 1 if failures else 0
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    try:
+        endpoint = ep.lookup(args.endpoint)
+    except KeyError as error:
+        error_console.print(f"[red]{error.args[0]}[/]")
+        return 2
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+    try:
+        body = client.fetch(endpoint)
+    except VtopError as error:
+        return _die(error)
+    finally:
+        client.close()
+
+    if args.out:
+        Path(args.out).expanduser().write_text(body, encoding="utf-8")
+        console.print(f"[green]✓[/] wrote {len(body)} bytes to {args.out}")
+    else:
+        print(body)
+    return 0
+
+
+def cmd_cgpa(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+    try:
+        body = client.fetch(ep.CGPA_CREDITS)
+    except VtopError as error:
+        return _die(error)
+    finally:
+        client.close()
+
+    try:
+        result = parse_cgpa(body)
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(result.to_dict(), sys.stdout, indent=2)
+        print()
+        return 0
+
+    table = Table(show_header=False, box=None, padding=(0, 2))
+    table.add_column(style="dim")
+    table.add_column(style="bold")
+    if result.current_cgpa is not None:
+        table.add_row("CGPA", f"{result.current_cgpa:g}")
+    if result.earned_credits is not None:
+        table.add_row("credits earned", f"{result.earned_credits:g}")
+    if result.credits_required is not None:
+        table.add_row("credits required", f"{result.credits_required:g}")
+    console.print(table)
+    return 0
+
+
+def _print_courses(result, *, show_threshold_note: bool) -> None:
+    table = Table(
+        title=f"Current semester{f' · {result.semester}' if result.semester else ''}",
+        header_style="bold",
+    )
+    table.add_column("#", justify="right", style="dim")
+    table.add_column("code")
+    table.add_column("course", overflow="fold")
+    table.add_column("type", style="dim")
+    table.add_column("attendance", justify="right")
+    table.add_column("remark", style="dim")
+
+    for index, course in enumerate(result.courses, start=1):
+        table.add_row(
+            str(index),
+            course.code or "—",
+            course.title,
+            course.course_type,
+            f"[{_attendance_style(course.attendance)}]{course.attendance_label}[/]",
+            course.remark,
+        )
+    console.print(table)
+
+    average = overall_attendance(result.courses)
+    if average is not None:
+        console.print(
+            f"  mean attendance [{_attendance_style(average)}]{average:.1f}%[/] "
+            f"across {len(result.courses)} courses"
+        )
+    if show_threshold_note:
+        risky = under_threshold(result.courses, ATTENDANCE_WARN)
+        if risky:
+            console.print(
+                f"  [bold red]{len(risky)}[/] below {ATTENDANCE_WARN:g}%: "
+                + ", ".join(course.code or course.title for course in risky)
+            )
+
+
+def cmd_courses(args: argparse.Namespace) -> int:
+    try:
+        client = _load_client(args)
+    except VtopError as error:
+        return _die(error)
+    try:
+        body = client.fetch(ep.COURSE_DETAILS)
+    except VtopError as error:
+        return _die(error)
+    finally:
+        client.close()
+
+    try:
+        result = parse_courses(body)
+    except VtopError as error:
+        return _die(error)
+    if args.json:
+        json.dump(result.to_dict(), sys.stdout, indent=2)
+        print()
+        return 0
+    _print_courses(result, show_threshold_note=args.attendance)
+    return 0
+
+
+def cmd_attendance(args: argparse.Namespace) -> int:
+    args.attendance = True
+    return cmd_courses(args)
+
+
+# --------------------------------------------------------------------------- parser
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="vtop",
+        description="Read-only bridge to VIT VTOP (vtop.vit.ac.in).",
+    )
+    parser.add_argument("--session", help="path to the session file (default: XDG state dir)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="log HTTP traffic")
+    parser.add_argument("--version", action="version", version="vtop-mcp 0.1.0")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    login = sub.add_parser("login", help="capture a browser session")
+    login.add_argument("--cookie", help="Cookie header value, a bare JSESSIONID, or '-' for stdin")
+    login.add_argument("--url", help="the authenticated URL you landed on (fallback token source)")
+    login.set_defaults(func=cmd_login)
+
+    status = sub.add_parser("status", help="check whether the saved session still works")
+    status.set_defaults(func=cmd_status)
+
+    logout = sub.add_parser("logout", help="delete the saved session")
+    logout.set_defaults(func=cmd_logout)
+
+    doctor = sub.add_parser("doctor", help="check portal reachability and login challenge type")
+    doctor.add_argument("--base-url", default="https://vtop.vit.ac.in")
+    doctor.set_defaults(func=cmd_doctor)
+
+    sub.add_parser("endpoints", help="list known endpoints").set_defaults(func=cmd_endpoints)
+
+    capture = sub.add_parser("capture", help="save raw responses for parser work")
+    capture.add_argument("--endpoint", help="one endpoint name instead of all dashboard endpoints")
+    capture.add_argument("--out", help="output directory")
+    capture.set_defaults(func=cmd_capture)
+
+    fetch = sub.add_parser("fetch", help="print one endpoint's raw body")
+    fetch.add_argument("endpoint")
+    fetch.add_argument("--out", help="write to a file instead of stdout")
+    fetch.set_defaults(func=cmd_fetch)
+
+    cgpa = sub.add_parser("cgpa", help="current CGPA and credits")
+    cgpa.add_argument("--json", action="store_true")
+    cgpa.set_defaults(func=cmd_cgpa)
+
+    courses = sub.add_parser("courses", help="current-semester courses with attendance")
+    courses.add_argument("--json", action="store_true")
+    courses.add_argument("--attendance", action="store_true", help="also flag courses under 75%%")
+    courses.set_defaults(func=cmd_courses)
+
+    attendance = sub.add_parser("attendance", help="attendance only, flagged")
+    attendance.add_argument("--json", action="store_true")
+    attendance.set_defaults(func=cmd_attendance)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    _setup_logging(args.verbose)
+    try:
+        return int(args.func(args))
+    except KeyboardInterrupt:
+        error_console.print("\n[dim]interrupted[/]")
+        return 130
+    except VtopError as error:
+        return _die(error)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
