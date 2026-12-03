@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import httpx
 import pytest
 
 from vtop_mcp import endpoints as ep
@@ -18,6 +17,28 @@ from vtop_mcp.errors import LoginRejected, SessionExpired, SessionMissing, VtopU
 from vtop_mcp.session import Cookie, Session
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+import urllib.parse
+
+from vtop_mcp.client import Request, Response
+
+
+def resp(status: int = 200, text: str = "", headers: dict | None = None) -> Response:
+    return Response(status=status, body=text.encode(), headers=headers or {}, url="https://vtop.vit.ac.in/")
+
+
+def transport(handler):
+    """Adapt a handler that returns our Response objects."""
+
+    def send(request: Request) -> Response:
+        return handler(request)
+
+    return send
+
+
+def path_of(request: Request) -> str:
+    return urllib.parse.urlparse(request.url).path
+
 CONTENT_HTML = (FIXTURES / "content.html").read_text()
 LOGIN_HTML = (FIXTURES / "login.html").read_text()
 CGPA_HTML = (FIXTURES / "cgpa.html").read_text()
@@ -27,7 +48,7 @@ CSRF = "11111111-2222-3333-4444-555555555555"
 
 
 def _client(handler, **kwargs) -> VtopClient:
-    return VtopClient(transport=httpx.MockTransport(handler), min_interval=0, **kwargs)
+    return VtopClient(transport=transport(handler), min_interval=0, **kwargs)
 
 
 def _session() -> Session:
@@ -41,8 +62,8 @@ def _session() -> Session:
 # ------------------------------------------------------------------ login
 def test_authenticate_harvests_tokens_and_cookies():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/vtop/content"
-        return httpx.Response(200, text=CONTENT_HTML)
+        assert path_of(request) == "/vtop/content"
+        return resp(200, CONTENT_HTML)
 
     client = _client(handler)
     try:
@@ -57,7 +78,7 @@ def test_authenticate_harvests_tokens_and_cookies():
 
 def test_authenticate_rejects_login_page_served_with_200():
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, text=LOGIN_HTML)
+        return resp(200, LOGIN_HTML)
 
     client = _client(handler)
     with pytest.raises(LoginRejected):
@@ -67,7 +88,7 @@ def test_authenticate_rejects_login_page_served_with_200():
 
 def test_authenticate_rejects_redirect_to_login():
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(302, headers={"location": "/vtop/login"})
+        return resp(302, '', {"location": "/vtop/login"})
 
     client = _client(handler)
     with pytest.raises(LoginRejected):
@@ -77,7 +98,7 @@ def test_authenticate_rejects_redirect_to_login():
 
 def test_authenticate_falls_back_to_url_tokens_when_body_has_none():
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, text="<div>app shell with no tokens</div>")
+        return resp(200, "<div>app shell with no tokens</div>")
 
     url = f"https://vtop.vit.ac.in/vtop/init/page?authorizedID={AUTHORIZED}&_csrf={CSRF}"
     client = _client(handler)
@@ -118,9 +139,9 @@ def test_fetch_posts_session_tokens_and_xhr_headers():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["method"] = request.method
-        seen["body"] = request.content.decode()
-        seen["xhr"] = request.headers.get("x-requested-with", "")
-        return httpx.Response(200, text=CGPA_HTML)
+        seen["body"] = request.body.decode()
+        seen["xhr"] = request.headers.get("X-Requested-With", "")
+        return resp(200, CGPA_HTML)
 
     client = _client(handler, session=_session())
     try:
@@ -136,7 +157,7 @@ def test_fetch_posts_session_tokens_and_xhr_headers():
 
 
 def test_fetch_without_session_raises():
-    client = _client(lambda request: httpx.Response(200, text=""))
+    client = _client(lambda request: resp(200, ""))
     with pytest.raises(SessionMissing):
         client.fetch(ep.CGPA_CREDITS)
     client.close()
@@ -144,9 +165,9 @@ def test_fetch_without_session_raises():
 
 def test_fetch_redirect_to_login_is_a_session_expiry():
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/vtop/get/dashboard/current/cgpa/credits":
-            return httpx.Response(302, headers={"location": "/vtop/login"})
-        return httpx.Response(200, text=CGPA_HTML)
+        if path_of(request) == "/vtop/get/dashboard/current/cgpa/credits":
+            return resp(302, '', {"location": "/vtop/login"})
+        return resp(200, CGPA_HTML)
 
     client = _client(handler, session=_session())
     with pytest.raises(SessionExpired):
@@ -155,14 +176,14 @@ def test_fetch_redirect_to_login_is_a_session_expiry():
 
 
 def test_fetch_empty_body_is_not_silently_empty_data():
-    client = _client(lambda request: httpx.Response(200, text="  "), session=_session())
+    client = _client(lambda request: resp(200, "  "), session=_session())
     with pytest.raises(Exception):
         client.fetch(ep.CGPA_CREDITS)
     client.close()
 
 
 def test_5xx_is_reported_as_unavailable():
-    client = _client(lambda request: httpx.Response(503), session=_session())
+    client = _client(lambda request: resp(503), session=_session())
     with pytest.raises(VtopUnavailable):
         client.fetch(ep.CGPA_CREDITS)
     client.close()
@@ -170,7 +191,7 @@ def test_5xx_is_reported_as_unavailable():
 
 # --------------------------------------------------------------- liveness
 def test_liveness_true_when_shell_matches():
-    client = _client(lambda request: httpx.Response(200, text=CONTENT_HTML), session=_session())
+    client = _client(lambda request: resp(200, CONTENT_HTML), session=_session())
     try:
         assert client.liveness() is True
     finally:
@@ -179,7 +200,7 @@ def test_liveness_true_when_shell_matches():
 
 def test_liveness_false_when_redirected():
     client = _client(
-        lambda request: httpx.Response(302, headers={"location": "/vtop/login"}),
+        lambda request: resp(302, '', {"location": "/vtop/login"}),
         session=_session(),
     )
     try:
@@ -193,10 +214,10 @@ def test_redirect_chain_is_followed_internally():
     hops: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        hops.append(request.url.path)
-        if request.url.path == "/vtop/content":
-            return httpx.Response(302, headers={"location": "/vtop/init/page"})
-        return httpx.Response(200, text=CONTENT_HTML)
+        hops.append(path_of(request))
+        if path_of(request) == "/vtop/content":
+            return resp(302, '', {"location": "/vtop/init/page"})
+        return resp(200, CONTENT_HTML)
 
     client = _client(handler, session=_session())
     try:

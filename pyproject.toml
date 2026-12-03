@@ -1,6 +1,6 @@
 [project]
 name = "vtop-mcp"
-version = "1.4.1"
+version = "2.0.0"
 description = "Read-only MCP server and CLI for VIT VTOP — attendance, timetable, marks, exams, fees."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,16 +20,14 @@ classifiers = [
     "Topic :: Education",
     "Topic :: Utilities",
 ]
-dependencies = [
-    "httpx>=0.28",
-    "lxml>=5.2",
-    "rich>=13.7",
-    "mcp>=2.0",
-]
+# No runtime dependencies: HTTP, HTML parsing, table rendering and the MCP
+# protocol itself are all standard library. Playwright is optional, and only
+# for the browser-assisted login.
+dependencies = []
 
 [project.optional-dependencies]
 browser = ["playwright>=1.45"]
-dev = ["pytest>=8.0", "playwright>=1.45"]
+dev = ["pytest>=8.0", "playwright>=1.45", "mcp>=2.0"]
 
 [project.urls]
 Homepage = "https://github.com/notdevank/vtop-mcp"

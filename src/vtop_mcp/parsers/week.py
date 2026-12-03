@@ -18,9 +18,10 @@ and do not line up with theory hours.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 from ..errors import ParseFailed
+from ..htmldom import direct_cells
 from .html import document, text
 
 DAYS = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
@@ -51,16 +52,20 @@ class ScheduleSlot:
 
 
 def _cells(row) -> list[str]:
-    return [text(cell) for cell in row.xpath("./td|./th")]
+    return [text(cell) for cell in direct_cells(row)]
+
+
+def _rows(node) -> list:
+    return [child for child in node.children if child.tag == "tr"]
 
 
 def _find_grid(root):
-    grid = root.xpath("//table[@id='timeTableStyle']")
-    if grid:
-        return grid[0]
-    for table in root.xpath("//table"):
-        header = [_cells(row) for row in table.xpath("./tr")[:2]]
-        if any(cells[:2] == ["THEORY", "Start"] for cells in header):
+    for table in root.find_all("table"):
+        if table.get("id") == "timeTableStyle":
+            return table
+    for table in root.find_all("table"):
+        head = [_cells(row) for row in _rows(table)[:2]]
+        if any(cells[:2] == ["THEORY", "Start"] for cells in head):
             return table
     return None
 
@@ -102,7 +107,7 @@ def parse_week(markup: str) -> list[ScheduleSlot]:
             hint="Run `vtop fetch timetable_page --out captures/tt.html` and inspect it.",
         )
 
-    rows = [_cells(row) for row in grid.xpath("./tr")]
+    rows = [_cells(row) for row in _rows(grid)]
     theory_times = _time_series(rows, "THEORY")
     lab_times = _time_series(rows, "LAB")
     if not theory_times:

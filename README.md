@@ -19,7 +19,8 @@ $ vtop today
 └─────┴─────────────┴────────┴────────────────┴────────┘
 ```
 
-[![version](https://img.shields.io/badge/version-1.4.1-blue)](https://github.com/notdevank/vtop-mcp/releases)
+[![version](https://img.shields.io/badge/version-2.0.0-blue)](https://github.com/notdevank/vtop-mcp/releases)
+[![dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-yellow)](pyproject.toml)
 [![mcp](https://img.shields.io/badge/MCP-24%20tools-purple)](src/vtop_mcp/mcp_server.py)
@@ -31,34 +32,47 @@ Unofficial. Not affiliated with or endorsed by VIT.
 
 ## Quick start
 
+**No dependencies.** Python 3.11+ and the standard library — HTTP, HTML parsing,
+table output and the MCP server itself are all in the stdlib. Nothing to install
+to read data:
+
 ```bash
-# 1. install, with browser-assisted login
-uv tool install "vtop-mcp[browser] @ git+https://github.com/notdevank/vtop-mcp"
-playwright install chromium
+git clone https://github.com/notdevank/vtop-mcp
+cd vtop-mcp
 
-# 2. connect your account — a browser opens, you log in, done
+python -m vtop_mcp cgpa          # runs straight from the checkout
+python -m vtop_mcp --help
+```
+
+Install it as a command on your `PATH` (still no dependencies):
+
+```bash
+uv tool install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
+# or: pipx install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
+```
+
+Connect your account — a browser opens, you log in, done. This is the one
+optional piece: it uses Playwright to drive a real browser.
+
+```bash
+pip install playwright && playwright install chromium
 vtop login --browser
-
-# 3. wire it into your agent
 vtop mcp-config --client claude    # or cursor / dsh / generic
 ```
 
-No password is ever typed into this program. You sign in to VTOP normally, in a
-real browser, and it keeps the resulting session.
+No password is ever typed into this program, and the browser step is optional:
+without Playwright, `vtop login` asks you to paste a `JSESSIONID` instead.
 
 <details>
 <summary>Other installs</summary>
 
 ```bash
-pipx install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
 pip install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
-
-# no browser extra — smaller install, paste a cookie instead
-uv tool install "vtop-mcp @ git+https://github.com/notdevank/vtop-mcp"
+uv tool install "vtop-mcp[browser] @ git+https://github.com/notdevank/vtop-mcp"
 ```
 
-Without the browser extra, `vtop login` asks you to paste the `JSESSIONID`
-cookie from a logged-in tab instead of opening a window.
+The `[browser]` extra only adds Playwright. Everything else installs empty —
+`pip` will report no dependencies to resolve.
 
 </details>
 
@@ -170,6 +184,11 @@ VTOP has no public API. This talks to the portal the way a browser does —
 cookies, `_csrf` tokens, `authorizedID` — over plain HTTP, with no browser needed
 after login.
 
+**Zero dependencies.** `urllib` for HTTP, `http.cookiejar` for the session,
+`html.parser` behind a ~200-line tree for the markup, and a ~180-line JSON-RPC
+server for MCP. The trade-offs are deliberate: one less supply chain to trust,
+and it runs on a machine where you cannot install anything.
+
 Four decisions worth knowing:
 
 **Login is not automated, on purpose.** The portal protects sign-in with a
@@ -229,7 +248,7 @@ Full route-by-route table: [docs/coverage.md](docs/coverage.md).
 | symptom | fix |
 | --- | --- |
 | `● expired` | `vtop login --browser` (or leave `vtop keep-alive` running) |
-| `Browser login needs Playwright` | `uv tool install "vtop-mcp[browser] @ git+https://github.com/notdevank/vtop-mcp" && playwright install chromium` |
+| `Browser login needs Playwright` | `pip install playwright && playwright install chromium` (then re-run `vtop login --browser`) |
 | No browser window appears | Run `vtop doctor`; set `VTOP_BROWSER_PATH` to a Chrome/Chromium/Helium binary |
 | `VTOP served the login page instead of your account` | The cookie is stale — log in again |
 | Numbers look wrong or empty | `vtop capture` dumps raw HTML; the failing test names the parser |
@@ -258,10 +277,15 @@ src/vtop_mcp/
 ## Development
 
 ```bash
-uv venv && uv pip install -e ".[dev]"
-pytest -q                 # 169 tests, no network
-vtop capture              # refresh fixtures from the live portal
+uv venv && uv pip install -e ".[dev]"     # dev extra: pytest, Playwright, mcp
+pytest -q                                 # 169 tests, no network
+python -m vtop_mcp capture                # refresh fixtures from the live portal
 ```
+
+The `mcp` and `playwright` dev dependencies exist to *test* this project against
+real implementations: the MCP tests drive the hand-rolled server with the official
+SDK client, and the browser-login tests drive a real Chromium. Neither ships in
+the runtime.
 
 Bumping a release: `__version__` in `src/vtop_mcp/__init__.py` and `pyproject.toml`,
 then `uv build`, `git tag -a vX.Y.Z`, push.

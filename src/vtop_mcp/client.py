@@ -1,31 +1,37 @@
 """HTTP access to VTOP. The only module that knows how the portal answers.
 
+Standard library only: ``urllib.request`` for requests and ``http.cookiejar``
+for cookies. Requests go through a tiny :data:`Transport` seam so tests can run
+the whole client against a fake portal with no sockets involved.
+
 Design notes worth knowing before you change anything here:
 
-* **Redirects are followed by hand.** ``httpx``'s automatic redirects hide the
-  single most useful signal on this site: a redirect to ``/vtop/login`` means
-  the session died. Setting ``follow_redirects=False`` and walking the chain
-  ourselves turns "some HTML I can't parse" into a precise ``SessionExpired``.
+* **Redirects are followed by hand.** The single most useful signal on this site
+  is "the request came back redirecting to ``/vtop/login``" — that means the
+  session died. Automatic redirect handling hides it, so redirects are captured
+  and walked explicitly, and a bounce to the login page becomes a precise
+  ``SessionExpired``.
 * **Login is not automated.** VTOP's credential form is protected by a
   risk-selected CAPTCHA (image, or Google reCAPTCHA v3 — see README). We take a
   session that a human already established in a real browser and reuse its
   cookies. No credentials, no CAPTCHA solving, ever.
 * **One request at a time, paced.** This is somebody's university portal, not
-  an API. Requests are serialised with a floor on the interval between them.
+  an API.
 """
 
 from __future__ import annotations
 
 import email.utils
+import http.cookiejar
 import logging
 import threading
 import time
-from dataclasses import dataclass
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
 from http.cookies import SimpleCookie
-from typing import Iterable
-from urllib.parse import urljoin
-
-import httpx
+from typing import Callable, Iterable
 
 from . import endpoints as ep
 from .endpoints import Endpoint
@@ -53,7 +59,73 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
 )
 _AUTH_MARKERS = ("/vtop/login", "/vtop/session/expired")
+_REDIRECTS = (301, 302, 303, 307, 308)
 _MAX_REDIRECTS = 5
+
+
+@dataclass(slots=True)
+class Request:
+    method: str
+    url: str
+    headers: dict[str, str] = field(default_factory=dict)
+    body: bytes | None = None
+
+
+@dataclass(slots=True)
+class Response:
+    status: int
+    headers: dict[str, str] = field(default_factory=dict)
+    body: bytes = b""
+    url: str = ""
+
+    @property
+    def text(self) -> str:
+        return self.body.decode("utf-8", errors="replace")
+
+    @property
+    def location(self) -> str:
+        return self.headers.get("location", "")
+
+    @property
+    def is_redirect(self) -> bool:
+        return self.status in _REDIRECTS and bool(self.location)
+
+
+Transport = Callable[[Request], Response]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Stop urllib following redirects; the caller wants to see them."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
+        return None
+
+
+def _urllib_transport(timeout: float, jar: http.cookiejar.CookieJar) -> Transport:
+    opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPCookieProcessor(jar))
+
+    def send(request: Request) -> Response:
+        http_request = urllib.request.Request(
+            request.url, data=request.body, headers=request.headers, method=request.method
+        )
+        try:
+            with opener.open(http_request, timeout=timeout) as raw:
+                return Response(
+                    status=getattr(raw, "status", 200),
+                    headers={key.lower(): value for key, value in raw.headers.items()},
+                    body=raw.read(),
+                    url=raw.geturl(),
+                )
+        except urllib.error.HTTPError as error:
+            # Redirects (and 4xx/5xx) arrive here; keep the body and headers.
+            return Response(
+                status=error.code,
+                headers={key.lower(): value for key, value in (error.headers or {}).items()},
+                body=error.read() or b"",
+                url=request.url,
+            )
+
+    return send
 
 
 @dataclass(slots=True)
@@ -74,29 +146,19 @@ class VtopClient:
         base_url: str = BASE_URL,
         timeout: float = 25.0,
         min_interval: float = 0.8,
-        transport: httpx.BaseTransport | None = None,
+        transport: Transport | None = None,
         session: Session | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
         self.min_interval = min_interval
         self.session: Session | None = None
         self._last_request = 0.0
-        # One client is shared by tool calls and the keep-alive thread, and the
-        # pacing state is not thread-safe on its own.
+        # Tool calls and the keep-alive thread share one client, and the pacing
+        # state is not thread-safe on its own.
         self._lock = threading.Lock()
-        self._http = httpx.Client(
-            base_url=self.base_url,
-            timeout=timeout,
-            follow_redirects=False,
-            transport=transport,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "text/html,application/json;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Origin": self.base_url,
-                "Referer": f"{self.base_url}{ep.CONTENT.path}",
-            },
-        )
+        self._jar = http.cookiejar.CookieJar()
+        self._transport: Transport = transport or _urllib_transport(timeout, self._jar)
         if session is not None:
             self.bind(session)
 
@@ -108,29 +170,50 @@ class VtopClient:
         self.close()
 
     def close(self) -> None:
-        self._http.close()
+        """Nothing to release for urllib; kept so callers need not care."""
+        self.session = None
 
     # -- session binding -----------------------------------------------------
     def bind(self, session: Session) -> None:
         """Attach a session: install its cookies and remember its tokens."""
         self.session = session
-        self._http.cookies.clear()
+        self._jar.clear()
         for cookie in session.cookies:
-            try:
-                self._http.cookies.set(
-                    cookie.name,
-                    cookie.value,
-                    domain=cookie.domain or "vtop.vit.ac.in",
-                    path=cookie.path or "/",
-                )
-            except (TypeError, ValueError):  # pragma: no cover - malformed cookie
-                log.debug("skipped unbindable cookie %s", cookie.name)
+            self._set_cookie(cookie)
         SECRETS.register(session.csrf, session.authorized_id, session.username)
+
+    def _set_cookie(self, cookie: Cookie) -> None:
+        jar_cookie = http.cookiejar.Cookie(
+            version=0,
+            name=cookie.name,
+            value=cookie.value,
+            port=None,
+            port_specified=False,
+            domain=cookie.domain or "vtop.vit.ac.in",
+            domain_specified=True,
+            domain_initial_dot=False,
+            path=cookie.path or "/",
+            path_specified=True,
+            secure=True,
+            expires=None,
+            discard=True,
+            comment=None,
+            comment_url=None,
+            rest={"HttpOnly": None},
+            rfc2109=False,
+        )
+        self._jar.set_cookie(jar_cookie)
 
     def require_session(self) -> Session:
         if self.session is None:
             raise SessionMissing()
         return self.session
+
+    def cookie_list(self) -> list[Cookie]:
+        return [
+            Cookie(name=cookie.name, value=cookie.value, domain=cookie.domain, path=cookie.path)
+            for cookie in self._jar
+        ]
 
     # -- low-level transport -------------------------------------------------
     def _pace(self) -> None:
@@ -139,28 +222,35 @@ class VtopClient:
             time.sleep(wait)
 
     @staticmethod
-    def _is_auth_redirect(response: httpx.Response) -> bool:
+    def _is_auth_redirect(response: Response) -> bool:
         if not response.is_redirect:
             return False
-        location = (response.headers.get("location") or "").lower()
+        location = response.location.lower()
         return any(marker in location for marker in _AUTH_MARKERS)
 
-    def _send(self, method: str, path: str, **kwargs) -> httpx.Response:
+    def _send(self, method: str, path: str, **kwargs) -> Response:
         """One logical request, following redirects by hand."""
         with self._lock:
             return self._send_locked(method, path, **kwargs)
 
-    def _send_locked(self, method: str, path: str, **kwargs) -> httpx.Response:
-        url: str = path
-        data = kwargs.pop("data", None)
+    def _send_locked(self, method: str, path: str, *, data: bytes | None = None,
+                     headers: dict[str, str] | None = None) -> Response:
+        url = path if str(path).startswith("http") else self.base_url + path
+        body = data
+        current_headers = {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9",
+                           "Origin": self.base_url}
+        current_headers.update(headers or {})
+
         for _hop in range(_MAX_REDIRECTS + 1):
             self._pace()
             started = time.monotonic()
             try:
-                response = self._http.request(method, url, data=data, **kwargs)
-            except httpx.TimeoutException as exc:
+                response = self._transport(
+                    Request(method=method, url=url, headers=current_headers, body=body)
+                )
+            except TimeoutError as exc:
                 raise VtopUnavailable("VTOP did not answer in time.") from exc
-            except httpx.TransportError as exc:
+            except (urllib.error.URLError, OSError) as exc:
                 raise VtopUnavailable(
                     f"Could not reach VTOP ({type(exc).__name__})."
                 ) from exc
@@ -171,26 +261,25 @@ class VtopClient:
                 "http %s %s -> %s (%.0fms)",
                 method,
                 url,
-                response.status_code,
+                response.status,
                 (time.monotonic() - started) * 1000,
             )
 
             if self._is_auth_redirect(response):
-                raise SessionExpired(
-                    "VTOP redirected this request to the login page."
-                )
-            if response.status_code in (401, 403):
-                raise SessionExpired(f"VTOP refused the request (HTTP {response.status_code}).")
-            if response.status_code >= 500:
-                raise VtopUnavailable(f"VTOP returned HTTP {response.status_code}.")
+                raise SessionExpired("VTOP redirected this request to the login page.")
+            if response.status in (401, 403):
+                raise SessionExpired(f"VTOP refused the request (HTTP {response.status}).")
+            if response.status >= 500:
+                raise VtopUnavailable(f"VTOP returned HTTP {response.status}.")
             if not response.is_redirect:
                 return response
 
-            location = response.headers.get("location") or ""
-            if not location:  # pragma: no cover - defensive
-                return response
-            url = urljoin(str(response.url), location)
-            method, data = "GET", None
+            url = urllib.parse.urljoin(url, response.location)
+            method, body, current_headers = "GET", None, {
+                "User-Agent": USER_AGENT,
+                "Accept-Language": "en-US,en;q=0.9",
+                "Origin": self.base_url,
+            }
 
         raise UnexpectedResponse("VTOP redirect looped more than five times.")
 
@@ -226,20 +315,11 @@ class VtopClient:
         cookie_list = list(cookies)
         for cookie in cookie_list:
             SECRETS.register(cookie.value)
-        self.session = Session(
-            csrf="",
-            authorized_id="",
-            cookies=cookie_list,
-            username=None,
-        )
-        self._http.cookies.clear()
+
+        self.session = Session(csrf="", authorized_id="", cookies=cookie_list, username=None)
+        self._jar.clear()
         for cookie in cookie_list:
-            self._http.cookies.set(
-                cookie.name,
-                cookie.value,
-                domain=cookie.domain or "vtop.vit.ac.in",
-                path=cookie.path or "/",
-            )
+            self._set_cookie(cookie)
 
         url_csrf, url_authorized = (None, None)
         if landing_url:
@@ -255,9 +335,10 @@ class VtopClient:
                 hint="Copy the JSESSIONID from a tab where VTOP is currently logged in "
                 "(the cookie changes every login, so an older value will not work).",
             ) from exc
+
         self.session.csrf = probe.csrf
         self.session.authorized_id = probe.authorized_id
-        self.session.replace_cookies_from(self._http)
+        self.session.cookies = self.cookie_list()
         SECRETS.register(probe.csrf, probe.authorized_id)
         return self.session
 
@@ -276,9 +357,9 @@ class VtopClient:
         response = self._send("GET", ep.CONTENT.path)
         body = response.text
 
-        if response.status_code != 200:
+        if response.status != 200:
             raise UnexpectedResponse(
-                f"`/vtop/content` answered HTTP {response.status_code} instead of the app shell."
+                f"`/vtop/content` answered HTTP {response.status} instead of the app shell."
             )
         if looks_like_login_page(body) and len(body) < 80_000:
             raise SessionExpired(
@@ -350,110 +431,33 @@ class VtopClient:
             response = self._send(
                 "POST",
                 endpoint.path,
-                data=body,
+                data=urllib.parse.urlencode(body).encode(),
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                     "X-Requested-With": "XMLHttpRequest",
                 },
             )
 
-        if response.status_code != 200:
+        if response.status != 200:
             raise UnexpectedResponse(
-                f"{endpoint.name} answered HTTP {response.status_code}.",
+                f"{endpoint.name} answered HTTP {response.status}.",
                 hint="Run `vtop capture` to see what VTOP actually returned.",
             )
 
-        body = response.text
-        if looks_like_login_page(body) and len(body) < 80_000:
+        text = response.text
+        if looks_like_login_page(text) and len(text) < 80_000:
             raise SessionExpired(f"{endpoint.name} returned the login page.")
-        if not body.strip():
+        if not text.strip():
             if endpoint.allow_empty:
                 return ""
             raise UnexpectedResponse(
                 f"{endpoint.name} returned an empty body.",
                 hint="The session may be half-alive; run `vtop status`.",
             )
-        return body
+        return text
 
     def fetch_text(self, name: str) -> str:
         return self.fetch(ep.lookup(name))
-
-    def post_form(self, path: str, fields: dict[str, str]) -> httpx.Response:
-        """POST a form-encoded write, with the same guards as :meth:`post_multipart`."""
-        session = self.require_session()
-        data = dict(fields)
-        data.setdefault("authorizedID", session.authorized_id)
-        data.setdefault("_csrf", session.csrf)
-        data.setdefault("x", email.utils.formatdate(time.time(), usegmt=True))
-
-        with self._lock:
-            self._pace()
-            try:
-                response = self._http.post(
-                    path,
-                    data=data,
-                    headers={
-                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                        "X-Requested-With": "XMLHttpRequest",
-                        "Referer": f"{self.base_url}{ep.CONTENT.path}",
-                    },
-                )
-            except httpx.TimeoutException as exc:
-                raise SessionExpired(
-                    "VTOP did not answer the submission in time.",
-                    hint="The leave may or may not have been recorded. Check the portal before retrying.",
-                ) from exc
-            except httpx.TransportError as exc:
-                raise VtopUnavailable(f"Could not reach VTOP ({type(exc).__name__}).") from exc
-            finally:
-                self._last_request = time.monotonic()
-
-        if self._is_auth_redirect(response):
-            raise SessionExpired("The submission was redirected to the login page.")
-        return response
-
-    def post_multipart(
-        self,
-        path: str,
-        *,
-        fields: dict[str, str],
-        upload_name: str,
-        upload_path,
-        upload_mime: str,
-    ) -> httpx.Response:
-        """POST a multipart form — used only by the handful of typed writes.
-
-        Kept deliberately separate from :meth:`fetch`: reads go through a
-        guarded GET/POST path, writes through this one, so nothing can drift
-        into "send arbitrary form fields anywhere".
-        """
-        session = self.require_session()
-        self._lock.acquire()
-        self._pace()
-        data = dict(fields)
-        data.setdefault("authorizedID", session.authorized_id)
-        data.setdefault("_csrf", session.csrf)
-        try:
-            with open(upload_path, "rb") as handle:
-                response = self._http.post(
-                    path,
-                    data=data,
-                    files={upload_name: (upload_path.name, handle.read(), upload_mime)},
-                    headers={"X-Requested-With": "XMLHttpRequest", "Referer": f"{self.base_url}{ep.CONTENT.path}"},
-                )
-        except httpx.TimeoutException as exc:
-            raise VtopUnavailable("VTOP did not answer the submission in time.") from exc
-        except httpx.TransportError as exc:
-            raise VtopUnavailable(f"Could not reach VTOP ({type(exc).__name__}).") from exc
-        finally:
-            self._last_request = time.monotonic()
-            self._lock.release()
-
-        if self._is_auth_redirect(response):
-            raise SessionExpired("The submission was redirected to the login page.")
-        if looks_like_login_page(response.text or "") and len(response.text) < 80_000:
-            raise SessionExpired("The submission returned the login page.")
-        return response
 
     def fetch_route(self, route: str) -> str:
         """Fetch any menu route by its ``data-url`` path.
@@ -467,17 +471,103 @@ class VtopClient:
         response = self._send(
             "POST",
             path,
-            data=self._dashboard_body(),
-            headers={"X-Requested-With": "XMLHttpRequest"},
+            data=urllib.parse.urlencode(self._dashboard_body()).encode(),
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "X-Requested-With": "XMLHttpRequest",
+            },
         )
-        if response.status_code in (404, 405):
+        if response.status in (404, 405):
             response = self._send("GET", path)
-        if response.status_code != 200:
+        if response.status != 200:
             raise UnexpectedResponse(
-                f"{route} answered HTTP {response.status_code}.",
+                f"{route} answered HTTP {response.status}.",
                 hint="Some menu items only exist for certain students or terms.",
             )
         body = response.text
         if looks_like_login_page(body) and len(body) < 80_000:
             raise SessionExpired(f"{route} returned the login page.")
         return body
+
+    # -- writes --------------------------------------------------------------
+    def _write_headers(self) -> dict[str, str]:
+        return {
+            "X-Requested-With": "XMLHttpRequest",
+            "Referer": f"{self.base_url}{ep.CONTENT.path}",
+        }
+
+    def post_form(self, path: str, fields: dict[str, str]) -> Response:
+        """POST a form-encoded write, with the same guards as :meth:`post_multipart`."""
+        session = self.require_session()
+        data = dict(fields)
+        data.setdefault("authorizedID", session.authorized_id)
+        data.setdefault("_csrf", session.csrf)
+        data.setdefault("x", email.utils.formatdate(time.time(), usegmt=True))
+
+        try:
+            response = self._send(
+                "POST",
+                path,
+                data=urllib.parse.urlencode(data).encode(),
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                    **self._write_headers(),
+                },
+            )
+        except VtopUnavailable as exc:
+            raise SessionExpired(
+                "VTOP did not answer the submission in time.",
+                hint="It may or may not have been recorded. Check the portal before retrying.",
+            ) from exc
+
+        if self._is_auth_redirect(response):
+            raise SessionExpired("The submission was redirected to the login page.")
+        return response
+
+    def post_multipart(
+        self,
+        path: str,
+        *,
+        fields: dict[str, str],
+        upload_name: str,
+        upload_path,
+        upload_mime: str,
+    ) -> Response:
+        """POST a multipart form — used only by the handful of typed writes."""
+        session = self.require_session()
+        data = dict(fields)
+        data.setdefault("authorizedID", session.authorized_id)
+        data.setdefault("_csrf", session.csrf)
+
+        boundary = f"----vtopmcp{int(time.time() * 1000)}"
+        chunks: list[bytes] = []
+        for name, value in data.items():
+            chunks.append(
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+            )
+        payload = upload_path.read_bytes()
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{upload_name}"; filename="{upload_path.name}"\r\n'
+                f"Content-Type: {upload_mime}\r\n\r\n"
+            ).encode()
+            + payload
+            + b"\r\n"
+        )
+        chunks.append(f"--{boundary}--\r\n".encode())
+
+        response = self._send(
+            "POST",
+            path,
+            data=b"".join(chunks),
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                **self._write_headers(),
+            },
+        )
+        if self._is_auth_redirect(response):
+            raise SessionExpired("The submission was redirected to the login page.")
+        if looks_like_login_page(response.text or "") and len(response.text) < 80_000:
+            raise SessionExpired("The submission returned the login page.")
+        return response

@@ -17,7 +17,7 @@ from .html import document, list_items, number, parse_tables, split_label_value,
 def parse_cgpa(markup: str) -> Cgpa:
     root = document(markup)
     rows = list_items(root)
-    if not rows and not root.xpath("//ul|//table"):
+    if not rows and not (root.find_all("ul") or root.find_all("table")):
         raise ParseFailed(
             "The CGPA response had no list and no table to read.",
             hint="Run `vtop capture --endpoint cgpa_credits` and inspect the file.",

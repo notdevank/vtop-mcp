@@ -4,64 +4,47 @@ VTOP's fragments are nested cards and tables with no ids and generated class
 names, so parsing is written against *shape* — a table's header row, a card's
 title span — rather than against selectors that will rot next semester.
 
-Two lessons from the first real capture are baked in here:
+Three lessons from real captures are baked in here:
 
 * Most data tables start with a ``#`` index column rendered as
-  ``<th scope="row">``, so a row's cells are a mix of ``th`` and ``td``. The
-  :class:`Table` type carries the header row and lets parsers address columns
-  *by name* instead of by position.
+  ``<th scope="row">``, so a row's cells are a mix of ``th`` and ``td``.
+  :class:`Table` carries the header row and lets parsers address columns *by
+  name* instead of by position.
 * VTOP joins adjacent spans with no whitespace (``BMEE210L- Mechatronics``),
   so naive text concatenation loses the boundary. Header-driven parsing keeps
   that from mattering for the columns we care about.
+* A header row is not always a header: some tables put plain ``<td>`` cells
+  inside ``<thead>``, and others keep the header as the first body row. One
+  normaliser (:func:`with_header`) handles both.
+
+Nothing here imports a third-party library: the tree comes from
+:mod:`vtop_mcp.htmldom`.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Iterable
 
-from lxml import html as lxml_html
+from ..htmldom import Node, direct_cells, inside_thead, parse, visible_text
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
 _TRAILING_NUMBER_RE = re.compile(r"^(.*?)\s*(-?\d+(?:\.\d+)?)$")
 
 
-def document(markup: str) -> lxml_html.HtmlElement:
+def document(markup: str) -> Node:
     """Parse a fragment or a whole document into a queryable tree."""
-    return lxml_html.fromstring(markup or "<html></html>")
-
-
-_NON_VISIBLE = {"script", "style", "noscript", "template"}
+    return parse(markup)
 
 
 def text(node) -> str:
-    """Visible text of a node, with whitespace collapsed.
-
-    ``text_content()`` includes the contents of ``<script>`` and ``<style>``,
-    which is how VTOP pages end up "starting with" a CSS rule or a jQuery blob
-    (every screen carries both). They are skipped here instead.
-    """
+    """Visible text of a node, with whitespace collapsed and scripts skipped."""
     if node is None:
         return ""
     if isinstance(node, str):
         return _WHITESPACE_RE.sub(" ", node).strip()
-
-    parts: list[str] = []
-
-    def walk(element) -> None:
-        if element.tag in _NON_VISIBLE:
-            return
-        if element.text:
-            parts.append(element.text)
-        for child in element:
-            walk(child)
-            if child.tail:
-                parts.append(child.tail)
-
-    walk(node)
-    return _WHITESPACE_RE.sub(" ", " ".join(parts)).strip()
+    return visible_text(node)
 
 
 def number(raw: str) -> float | None:
@@ -76,7 +59,7 @@ def number(raw: str) -> float | None:
 
 
 def split_label_value(raw: str) -> tuple[str, str]:
-    """Split ``"Label : value"`` on the last colon (labels may contain colons).
+    """Split ``"Label : value"`` on the last colon.
 
     Falls back to "split before the trailing number" because VTOP renders some
     rows as two spans with no colon between them at all
@@ -120,32 +103,27 @@ class Table:
         return bool(self.rows)
 
 
-def _inside_thead(row) -> bool:
-    parent = row.getparent()
-    return parent is not None and parent.tag == "thead"
-
-
-def _row_cells(row) -> tuple[list[str], bool]:
+def _row_cells(row: Node) -> tuple[list[str], bool]:
     """Values of a row, and whether the row is a header.
 
     VTOP is inconsistent: some tables use ``<th>``, others put plain ``<td>``
     inside ``<thead>``. Both are headers.
     """
-    cells = row.xpath("./td|./th")
+    cells = direct_cells(row)
     values = [text(cell) for cell in cells]
     all_headers = bool(cells) and (
-        all(cell.tag == "th" for cell in cells) or _inside_thead(row)
+        all(cell.tag == "th" for cell in cells) or inside_thead(row)
     )
     return values, all_headers
 
 
-def parse_tables(root: lxml_html.HtmlElement) -> list[Table]:
+def parse_tables(root: Node) -> list[Table]:
     """Every table in the tree, with its header row lifted out."""
     collected: list[Table] = []
-    for node in root.xpath("//table"):
+    for node in root.find_all("table"):
         table = Table()
         seen_header = False
-        for row in node.xpath(".//tr"):
+        for row in node.find_all("tr"):
             values, all_headers = _row_cells(row)
             if not any(values):
                 continue
@@ -159,7 +137,7 @@ def parse_tables(root: lxml_html.HtmlElement) -> list[Table]:
     return collected
 
 
-def data_table(root: lxml_html.HtmlElement, *needles: str) -> Table | None:
+def data_table(root: Node, *needles: str) -> Table | None:
     """First table whose headers mention a needle, even when it has no rows.
 
     An empty table with the right headers is a *legitimate empty result* (VTOP
@@ -176,7 +154,7 @@ def data_table(root: lxml_html.HtmlElement, *needles: str) -> Table | None:
     return None
 
 
-def with_header(table: "Table") -> tuple[list[str], list[list[str]]]:
+def with_header(table: Table) -> tuple[list[str], list[list[str]]]:
     """Split a table into ``(header, body)`` whichever way the header was found.
 
     ``parse_tables`` lifts a header only when the row looks like one; tables
@@ -191,7 +169,7 @@ def with_header(table: "Table") -> tuple[list[str], list[list[str]]]:
     return [], []
 
 
-def key_values(root: lxml_html.HtmlElement, *, max_label: int = 60) -> dict[str, str]:
+def key_values(root: Node, *, max_label: int = 60) -> dict[str, str]:
     """Tolerant label/value flattening across every two-column row on a page."""
     values: dict[str, str] = {}
     for table in parse_tables(root):
@@ -210,25 +188,25 @@ def key_values(root: lxml_html.HtmlElement, *, max_label: int = 60) -> dict[str,
     return values
 
 
-def list_items(root: lxml_html.HtmlElement, class_hint: str = "list-group-item") -> list[str]:
+def list_items(root: Node, class_hint: str = "list-group-item") -> list[str]:
     """Text of list items, preferring ones carrying ``class_hint``."""
-    nodes = root.xpath(f"//li[contains(@class, '{class_hint}')]")
+    nodes = [item for item in root.find_all("li") if item.has_class(class_hint)]
     if not nodes:
-        nodes = root.xpath("//li")
+        nodes = root.find_all("li")
     return [value for value in (text(node) for node in nodes) if value]
 
 
-def badge_text(root: lxml_html.HtmlElement, pattern: str) -> str | None:
+def badge_text(root: Node, pattern: str) -> str | None:
     """Find a short element whose text matches ``pattern`` (semester badges)."""
     regex = re.compile(pattern, re.IGNORECASE)
-    for node in root.xpath("//span|//div[contains(@class,'badge')]"):
+    for node in root.find_all("span", "div"):
         candidate = text(node)
         if candidate and len(candidate) <= 40 and regex.search(candidate):
             return candidate
     return None
 
 
-def strip_index_cell(row: Iterable[str]) -> list[str]:
+def strip_index_cell(row: list[str]) -> list[str]:
     """Drop a leading ``#`` cell (``"1"``, ``"2"``…) when positional parsing is needed."""
     cells = list(row)
     if len(cells) > 2 and cells[0].strip().rstrip(".").isdigit():

@@ -15,14 +15,9 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs, urlparse
 
-from lxml import html as lxml_html
-
 from .errors import ParseFailed
+from .htmldom import parse
 
-_CSRF_INPUT_XPATH = "//input[@name='_csrf']/@value"
-_AUTH_ID_INPUT_XPATH = (
-    "//input[@name='authorizedID' or @name='authorizedIDX']/@value"
-)
 _CSRF_JS_RE = re.compile(r"""var\s+csrfValue\s*=\s*["']([^"']+)["']""")
 _AUTH_ID_JS_RE = re.compile(r"""(?:var|let)\s+id\s*=\s*["']([^"']+)["']""")
 
@@ -34,14 +29,13 @@ def _plausible(value: str) -> bool:
     return bool(_PLAUSIBLE_RE.match(value or ""))
 
 
-def _first(xpath: str, tree: lxml_html.HtmlElement) -> str | None:
-    try:
-        for value in tree.xpath(xpath):
-            value = (value or "").strip()
+def _input_value(tree, *names: str) -> str | None:
+    """Value of the first ``<input>`` whose name matches, if plausible."""
+    for node in tree.find_all("input"):
+        if node.get("name") in names:
+            value = (node.get("value") or "").strip()
             if value and _plausible(value):
                 return value
-    except Exception:  # pragma: no cover - lxml guards
-        return None
     return None
 
 
@@ -50,8 +44,8 @@ def csrf_from_html(markup: str, *, source: str = "page") -> str:
     if not markup.strip():
         raise ParseFailed(f"Cannot read a CSRF token: the {source} body was empty.")
 
-    tree = lxml_html.fromstring(markup)
-    value = _first(_CSRF_INPUT_XPATH, tree)
+    tree = parse(markup)
+    value = _input_value(tree, "_csrf")
     if value:
         return value
 
@@ -69,14 +63,10 @@ def authorized_id_from_html(markup: str) -> str | None:
     """Best-effort ``authorizedID`` lookup; ``None`` when the page has none."""
     if not markup.strip():
         return None
-    try:
-        tree = lxml_html.fromstring(markup)
-    except Exception:  # pragma: no cover - malformed fragment
-        tree = None
-    if tree is not None:
-        value = _first(_AUTH_ID_INPUT_XPATH, tree)
-        if value:
-            return value
+    tree = parse(markup)
+    value = _input_value(tree, "authorizedID", "authorizedIDX")
+    if value:
+        return value
 
     match = _AUTH_ID_JS_RE.search(markup)
     if match and _plausible(match.group(1)):

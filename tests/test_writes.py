@@ -10,7 +10,6 @@ import json
 import os
 import stat
 
-import httpx
 import pytest
 
 from vtop_mcp import actions, writes
@@ -19,6 +18,28 @@ from vtop_mcp.session import Cookie, Session
 
 AUTHORIZED = "9f8e7d6c-5b4a-3210-9876-543210fedcba"
 CSRF = "11111111-2222-3333-4444-555555555555"
+
+import urllib.parse
+
+from vtop_mcp.client import Request, Response
+
+
+def resp(status: int = 200, text: str = "", headers: dict | None = None) -> Response:
+    return Response(status=status, body=text.encode(), headers=headers or {}, url="https://vtop.vit.ac.in/")
+
+
+def transport(handler):
+    """Adapt a handler that returns our Response objects."""
+
+    def send(request: Request) -> Response:
+        return handler(request)
+
+    return send
+
+
+def path_of(request: Request) -> str:
+    return urllib.parse.urlparse(request.url).path
+
 
 
 @pytest.fixture()
@@ -35,7 +56,7 @@ def recorded(monkeypatch):
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(request)
-        return httpx.Response(200, text="<div>Complaint submitted successfully</div>")
+        return resp(200, "<div>Complaint submitted successfully</div>")
 
     return calls, handler
 
@@ -44,7 +65,7 @@ def _client(handler) -> VtopClient:
     session = Session(
         csrf=CSRF, authorized_id=AUTHORIZED, cookies=[Cookie(name="JSESSIONID", value="abc123456")]
     )
-    return VtopClient(transport=httpx.MockTransport(handler), min_interval=0, session=session)
+    return VtopClient(transport=transport(handler), min_interval=0, session=session)
 
 
 @pytest.fixture(autouse=True)
@@ -113,9 +134,9 @@ def test_confirm_submits_once_with_the_right_multipart(monkeypatch, attachment, 
     assert len(calls) == 1
     request = calls[0]
     assert request.method == "POST"
-    assert request.url.path == "/vtop/hostels/messComplaint/save"
-    assert request.headers["content-type"].startswith("multipart/form-data")
-    body = request.content
+    assert path_of(request) == "/vtop/hostels/messComplaint/save"
+    assert request.headers.get("Content-Type", "").startswith("multipart/form-data")
+    body = request.body
     assert b'name="complaintData"' in body
     assert b"cold food" in body
     assert b'name="complaintFile"' in body
@@ -128,7 +149,7 @@ def test_portal_error_in_the_reply_is_not_reported_as_success(monkeypatch, attac
     monkeypatch.setenv(writes.ALLOW_ENV, "1")
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, text="<div>Error: only JPG, PNG or PDF files are allowed</div>")
+        return resp(200, "<div>Error: only JPG, PNG or PDF files are allowed</div>")
 
     client = _client(handler)
     try:
@@ -277,9 +298,9 @@ def test_leave_confirm_posts_the_portal_form(recorded):
     assert len(calls) == 1
     request = calls[0]
     assert request.method == "POST"
-    assert request.url.path == "/vtop/hostels/student/leave/3"
-    assert request.headers["content-type"].startswith("application/x-www-form-urlencoded")
-    body = request.content.decode()
+    assert path_of(request) == "/vtop/hostels/student/leave/3"
+    assert request.headers.get("Content-Type", "").startswith("application/x-www-form-urlencoded")
+    body = request.body.decode()
     for expected in (
         "leaveCode=HT1",
         "visitingPlace=Jaipur",

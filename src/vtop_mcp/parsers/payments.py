@@ -77,8 +77,8 @@ def parse_online_transfers(markup: str) -> dict:
     if not bank:
         # The vetted-bank cell flattens a <select> into one long string, so read
         # the element and take the option the portal marked as selected.
-        for select in root.xpath("//select"):
-            options = [option for option in select.xpath("./option") if text(option)]
+        for select in root.find_all("select"):
+            options = [option for option in select.children if option.tag == "option" and text(option)]
             if len(options) < 20:
                 continue
             if not any("BANK" in text(option).upper() for option in options[:5]):

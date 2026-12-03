@@ -8,25 +8,18 @@ whose single cell contains a nested ``table.customTable-level1``:
     1      | Assessment - 1 | 15 | 15 | Present | 13.0 | 13 |
     3      | Continuous Assessment Test - I | 30 | 15 | Present | 14.0 | 7 |
 
-Two traps: the level-1 table's classes *contain* the outer class names, so
-``contains(@class,'tableContent')`` matches both — the match is on the exact
+Two traps: the level-1 table's classes *contain* the outer class names, so a
+substring match on "tableContent" catches both — the check is on the exact class
 token. And the inner table is nested inside the outer row, so document order
-alone would mix the two; rows are read by their direct cell count instead.
+alone would mix the two; rows are read by their direct cells instead.
 """
 
 from __future__ import annotations
 
 from ..errors import ParseFailed
+from ..htmldom import direct_cells
 from ..models import CourseMarks, MarkItem
 from .html import document, number, text
-
-_COURSE_ROW = (
-    "//tr[contains(concat(' ', normalize-space(@class), ' '), ' tableContent ')]"
-)
-
-
-def _cells(row) -> list:
-    return row.xpath("./td")
 
 
 def parse_marks(markup: str) -> list[CourseMarks]:
@@ -34,10 +27,13 @@ def parse_marks(markup: str) -> list[CourseMarks]:
     courses: list[CourseMarks] = []
     current: CourseMarks | None = None
 
-    for row in root.xpath(_COURSE_ROW):
-        cells = _cells(row)
+    for row in root.find_all("tr"):
+        if not row.has_class("tableContent"):
+            continue
+        cells = direct_cells(row)
         values = [text(cell) for cell in cells]
-        nested = row.xpath(".//table[contains(@class,'level1')]")
+
+        nested = [table for table in row.find_all("table") if table.has_class("customTable-level1")]
 
         if len(cells) >= 9 and not nested:
             current = CourseMarks(
@@ -52,18 +48,13 @@ def parse_marks(markup: str) -> list[CourseMarks]:
             courses.append(current)
             continue
 
-        if not nested:
+        if not nested or current is None:
             continue
 
-        # A marks block needs a course to belong to.
-        if current is None:
-            continue
-
-        inner_rows = nested[0].xpath(
-            ".//tr[contains(concat(' ', normalize-space(@class), ' '), ' tableContent-level1 ')]"
-        )
-        for inner in inner_rows:
-            parts = [text(cell) for cell in inner.xpath("./td")]
+        for inner in nested[0].find_all("tr"):
+            if not inner.has_class("tableContent-level1"):
+                continue
+            parts = [text(cell) for cell in direct_cells(inner)]
             if len(parts) < 7:
                 continue
             title = parts[1]

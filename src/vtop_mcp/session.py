@@ -170,19 +170,6 @@ class Session:
             return True
         return False
 
-    # -- cookies -------------------------------------------------------------
-    def replace_cookies_from(self, client) -> None:
-        """Snapshot an ``httpx.Client`` jar back into this session."""
-        self.cookies = [
-            Cookie(
-                name=cookie.name,
-                value=cookie.value,
-                domain=cookie.domain or DEFAULT_DOMAIN,
-                path=cookie.path or "/",
-            )
-            for cookie in client.cookies.jar
-        ]
-
 
 def _chmod(path: Path, mode: int) -> None:
     try:

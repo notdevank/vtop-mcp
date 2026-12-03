@@ -12,19 +12,17 @@ Nothing here authenticates, and no credentials are ever sent.
 from __future__ import annotations
 
 import re
+import urllib.parse
 from dataclasses import dataclass
 
-import httpx
-
-from .client import BASE_URL, USER_AGENT
-from .errors import VtopUnavailable
+from .client import BASE_URL, VtopClient
+from .errors import SessionExpired, VtopUnavailable
 from .tokens import csrf_from_html
 
 _OPEN_PATH = "/vtop/open/page"
 _SETUP_PATH = "/vtop/prelogin/setup"
 _LOGIN_PATH = "/vtop/login"
 _CAPTCHA_TYPE_RE = re.compile(r"var\s+captchaType\s*=\s*(\d+)")
-_RECAPTCHA_TYPE_RE = re.compile(r"var\s+captchaType\s*=\s*2")
 _SITEKEY_RE = re.compile(r'data-sitekey="([^"]+)"')
 
 
@@ -53,22 +51,16 @@ def discover_login_challenge(
     base_url: str = BASE_URL, *, timeout: float = 20.0
 ) -> LoginChallenge:
     """Walk the pre-login handshake and report the challenge VTOP is serving."""
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
-    with httpx.Client(
-        base_url=base_url.rstrip("/"), timeout=timeout, follow_redirects=True, headers=headers
-    ) as client:
+    client = VtopClient(base_url=base_url, timeout=timeout, min_interval=0)
+    try:
         try:
-            opened = client.get(_OPEN_PATH)
-        except httpx.TransportError as exc:
-            raise VtopUnavailable(
-                f"Could not reach {base_url} ({type(exc).__name__})."
-            ) from exc
+            opened = client._send("GET", _OPEN_PATH)
+        except VtopUnavailable:
+            raise
+        except SessionExpired:
+            opened = client._send("GET", _LOGIN_PATH)
 
-        status = opened.status_code
+        status = opened.status
         if status != 200:
             return LoginChallenge(reachable=False, http_status=status)
 
@@ -80,20 +72,28 @@ def discover_login_challenge(
         body = ""
         if csrf:
             try:
-                setup = client.post(
+                setup = client._send(
+                    "POST",
                     _SETUP_PATH,
-                    data={"_csrf": csrf, "flag": "VTOP"},
-                    headers={"Referer": f"{base_url.rstrip('/')}{_LOGIN_PATH}"},
+                    data=urllib.parse.urlencode({"_csrf": csrf, "flag": "VTOP"}).encode(),
+                    headers={
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "Referer": f"{base_url.rstrip('/')}{_LOGIN_PATH}",
+                    },
                 )
                 body = setup.text or ""
-            except httpx.TransportError:
+            except SessionExpired:
+                # Landing on the login page here is the expected end of the
+                # handshake, not an expired session.
                 body = ""
 
         if "captchaType" not in body:
             try:
-                body = client.get(_LOGIN_PATH).text or ""
-            except httpx.TransportError:
+                body = client._send("GET", _LOGIN_PATH).text or ""
+            except SessionExpired:
                 body = ""
+    finally:
+        client.close()
 
     captcha_match = _CAPTCHA_TYPE_RE.search(body)
     sitekey_match = _SITEKEY_RE.search(body)

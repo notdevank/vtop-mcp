@@ -152,12 +152,12 @@ def apply_leave(
         },
     )
     likely_ok, excerpt = _classify(response.text or "")
-    ok = bool(likely_ok and response.status_code == 200)
+    ok = bool(likely_ok and response.status == 200)
     writes.record("leave_apply", preview.summary, "submitted" if ok else "unclear", excerpt)
     return {
         "action": "leave_apply",
         "sent": True,
-        "status": response.status_code,
+        "status": response.status,
         "likely_success": ok,
         "response_excerpt": excerpt,
         "note": "VTOP replies with HTML; check the leave status screen if this looks wrong.",
@@ -201,14 +201,14 @@ def submit_mess_complaint(
     writes.record(
         "mess_complaint",
         text,
-        "submitted" if likely_ok and response.status_code == 200 else "unclear",
+        "submitted" if likely_ok and response.status == 200 else "unclear",
         excerpt,
     )
     return {
         "action": "mess_complaint",
         "sent": True,
-        "status": response.status_code,
-        "likely_success": bool(likely_ok and response.status_code == 200),
+        "status": response.status,
+        "likely_success": bool(likely_ok and response.status == 200),
         "response_excerpt": excerpt,
         "note": "VTOP replies with HTML, not JSON; inspect response_excerpt if this looks wrong.",
     }

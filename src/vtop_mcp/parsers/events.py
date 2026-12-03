@@ -22,38 +22,47 @@ from ..models import Event
 from .html import document, text
 
 
+def _first_with_class(node, tag: str, *classes: str):
+    for child in node.find_all(tag):
+        if all(child.has_class(name) for name in classes):
+            return child
+    return None
+
+
 def parse_events(markup: str) -> list[Event]:
     root = document(markup)
     events: list[Event] = []
 
-    for body in root.xpath("//div[contains(@class,'card-body')]"):
-        title_node = body.xpath(".//span[contains(@class,'card-title')]")
-        if not title_node:
+    for body in root.find_all("div"):
+        if not body.has_class("card-body"):
             continue
-        title = text(title_node[0])
+
+        title_node = _first_with_class(body, "span", "card-title")
+        if title_node is None:
+            continue
+        title = text(title_node)
         if not title or "no events scheduled" in title.lower():
             continue
 
         category = ""
-        category_node = body.xpath(
-            ".//span[contains(@class,'fst-italic') and contains(@class,'mx-2')]"
-        )
-        if category_node:
-            category = text(category_node[0]).strip("() ")
+        category_node = _first_with_class(body, "span", "fst-italic", "mx-2")
+        if category_node is not None:
+            category = text(category_node).strip("() ")
 
         starts = ""
-        start_node = body.xpath(".//span[contains(@class,'text-secondary')]")
-        if start_node:
-            starts = text(start_node[0])
+        start_node = _first_with_class(body, "span", "text-secondary")
+        if start_node is not None:
+            starts = text(start_node)
+
         ends = ""
-        end_node = body.xpath(".//span[contains(@class,'text-muted')]")
-        if end_node:
-            ends = text(end_node[0])
+        end_node = _first_with_class(body, "span", "text-muted")
+        if end_node is not None:
+            ends = text(end_node)
 
         organizer = ""
-        org_node = body.xpath(".//small")
-        if org_node:
-            organizer = text(org_node[0])
+        org_node = body.find("small")
+        if org_node is not None:
+            organizer = text(org_node)
 
         events.append(
             Event(
@@ -71,14 +80,16 @@ def parse_events(markup: str) -> list[Event]:
 
 def _day_label(node) -> str:
     """The card's day heading, e.g. ``"05 Dec-2026"``."""
-    card = node
-    while card is not None and card.tag != "div":
-        card = card.getparent()
-    for ancestor in node.iterancestors():
-        day_node = ancestor.xpath(".//div[contains(@class,'h5')]")
-        month_node = ancestor.xpath(".//div[contains(@class,'subtitle')]")
-        if day_node:
-            day = text(day_node[0])
-            month = text(month_node[0]) if month_node else ""
+    for ancestor in node.ancestors():
+        day_node = None
+        month_node = None
+        for div in ancestor.find_all("div"):
+            if day_node is None and div.has_class("h5"):
+                day_node = div
+            if month_node is None and div.has_class("subtitle"):
+                month_node = div
+        if day_node is not None:
+            day = text(day_node)
+            month = text(month_node) if month_node is not None else ""
             return f"{day} {month}".strip()
     return ""

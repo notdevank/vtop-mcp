@@ -18,9 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from rich.console import Console
-from rich.markup import escape
-from rich.table import Table
+from .console import Console, Table, escape
 
 from . import actions, browser_login
 from .keepalive import DEFAULT_INTERVAL, KeepAlive

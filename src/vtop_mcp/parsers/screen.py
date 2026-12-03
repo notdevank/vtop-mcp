@@ -22,9 +22,7 @@ MASK = "«redacted»"
 _SENSITIVE_RE = re.compile(
     r"(credential|password|passwd|secret|token|otp|pin\b|answer)", re.IGNORECASE
 )
-_TITLE_XPATH = (
-    "//h1|//h2|//h3|//div[contains(@class,'card-title')]|//span[contains(@class,'card-title')]"
-)
+
 
 MAX_ROWS = 200
 MAX_TEXT = 4000
@@ -63,10 +61,15 @@ class Screen:
 
 
 def _title(root) -> str:
-    for node in root.xpath(_TITLE_XPATH):
+    for node in root.find_all("h1", "h2", "h3"):
         candidate = text(node)
         if candidate and len(candidate) < 160:
             return candidate
+    for node in root.find_all("div", "span"):
+        if node.has_class("card-title"):
+            candidate = text(node)
+            if candidate and len(candidate) < 160:
+                return candidate
     return ""
 
 

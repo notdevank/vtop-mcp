@@ -32,7 +32,7 @@ def parse_semesters(markup: str) -> list[Semester]:
     """Every ``<option>`` with a non-empty value, in page order."""
     root = document(markup)
     semesters: list[Semester] = []
-    for option in root.xpath("//option[@value]"):
+    for option in root.find_all("option"):
         value = (option.get("value") or "").strip()
         label = text(option)
         if not value or not label or label.lower().startswith("--"):

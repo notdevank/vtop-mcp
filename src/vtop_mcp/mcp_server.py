@@ -1,31 +1,32 @@
-"""The MCP surface: eight read-only tools over the VTOP client.
+"""The MCP surface: every tool, over a hand-rolled stdio JSON-RPC server.
 
-Runs over stdio, so **nothing may print to stdout** — stdout is the JSON-RPC
+Runs over stdio, so **nothing may print to stdout** — stdout is the protocol
 channel. All logging goes to stderr.
 
 The session is loaded once and reused. If a call comes back ``SessionExpired``
 the client is dropped and the session file is re-read once: that is what makes
 "run `vtop login` again" take effect without restarting the server.
+
+No `mcp` dependency: tool schemas are inferred from the function signatures and
+served by :mod:`vtop_mcp.mcp_stdio`.
 """
 
 from __future__ import annotations
 
+import inspect
 import logging
 import os
 import sys
 import threading
-from contextlib import asynccontextmanager
-
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 
 from . import __version__
 from . import actions, writes
-from .keepalive import DEFAULT_INTERVAL, KeepAlive
 from . import endpoints as ep
 from . import menu as vtop_menu
 from .client import VtopClient
 from .errors import SessionExpired, VtopError
+from .keepalive import DEFAULT_INTERVAL, KeepAlive
+from .mcp_stdio import StdioServer, ToolSpec
 from .parsers import (
     for_day,
     overall_attendance,
@@ -38,12 +39,9 @@ from .parsers import (
     parse_exam_schedule,
     parse_grade_history,
     parse_key_values,
-    parse_library_dues,
-    parse_online_transfers,
-    parse_screen,
     parse_marks,
     parse_receipts,
-    parse_feedbacks,
+    parse_screen,
     parse_semesters,
     parse_timetable,
     parse_week,
@@ -61,64 +59,68 @@ logging.basicConfig(
     format="%(levelname)s %(name)s: %(message)s",
 )
 
-_keepalive: KeepAlive | None = None
-
-
-def _keepalive_seconds() -> float:
-    raw = os.environ.get("VTOP_KEEPALIVE_SECONDS")
-    if raw is None:
-        return DEFAULT_INTERVAL
-    try:
-        return float(raw)
-    except ValueError:
-        logging.getLogger("vtop.keepalive").warning(
-            "VTOP_KEEPALIVE_SECONDS is not a number; using %s", DEFAULT_INTERVAL
-        )
-        return DEFAULT_INTERVAL
-
-
-@asynccontextmanager
-async def _lifespan(_server):
-    """Hold the session open for as long as the server runs.
-
-    Stays armed after an expiry: when the user runs `vtop login` again, the
-    provider reloads the session file and pings resume without a restart.
-    """
-    global _keepalive
-    seconds = _keepalive_seconds()
-    if seconds >= 30:
-        _keepalive = KeepAlive(
-            _client_or_raise,
-            interval=seconds,
-            on_event=lambda message: logging.getLogger("vtop.keepalive").info("%s", message),
-            on_expired=_reset_client,
-            resume_on_expiry=True,
-        ).start_background()
-        logging.getLogger("vtop.keepalive").info(
-            "keep-alive armed every %.0fs", seconds
-        )
-    else:
-        logging.getLogger("vtop.keepalive").info("keep-alive disabled")
-    try:
-        yield {}
-    finally:
-        if _keepalive is not None:
-            _keepalive.stop()
-
-
-server = MCPServer(
-    name="vtop",
-    title="VIT VTOP",
-    version=__version__,
-    lifespan=_lifespan,
-    instructions=(
-        "Read-only access to the student's own VIT VTOP account. Data covers the "
-        "current semester: CGPA and credits, courses with attendance, upcoming "
-        "assignments, scheduled events, feedback forms, and the proctor message. "
-        "If a tool reports an expired session, the user must run `vtop login` in "
-        "a terminal; you cannot re-authenticate."
-    ),
+INSTRUCTIONS = (
+    "Read-only access to the student's own VIT VTOP account, plus two explicit "
+    "write actions. Data covers grades, attendance, timetable, exams, marks, "
+    "fees and every portal screen. If a tool reports an expired session, the "
+    "user must run `vtop login --browser` in a terminal; you cannot "
+    "re-authenticate. Writes always need confirm=true and are audited."
 )
+
+def _json_type(annotation) -> str:
+    """Map a (possibly stringified, possibly optional) annotation to JSON Schema."""
+    text = annotation if isinstance(annotation, str) else getattr(annotation, "__name__", "str")
+    lowered = text.lower()
+    if "bool" in lowered:
+        return "boolean"
+    if "float" in lowered or "int" in lowered:
+        return "number"
+    return "string"
+
+
+def _schema_for(function) -> dict:
+    """JSON Schema for a tool, inferred from its signature.
+
+    ``from __future__ import annotations`` makes annotations strings, so they are
+    matched by name rather than identity.
+    """
+    properties, required = {}, []
+    for name, parameter in inspect.signature(function).parameters.items():
+        annotation = parameter.annotation
+        entry = {"type": _json_type(annotation)}
+        if parameter.default is inspect.Parameter.empty:
+            required.append(name)
+        elif parameter.default is not None:
+            entry["default"] = parameter.default
+        properties[name] = entry
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": False,
+    }
+
+
+class _Registrar:
+    """Stands in for the SDK's server object: registers tools, infers schemas."""
+
+    def __init__(self) -> None:
+        self.tools: dict[str, ToolSpec] = {}
+
+    def tool(self, *, description: str = "", **_unused):
+        def decorate(function):
+            self.tools[function.__name__] = ToolSpec(
+                name=function.__name__,
+                description=description or (function.__doc__ or "").strip(),
+                schema=_schema_for(function),
+                handler=function,
+            )
+            return function
+
+        return decorate
+
+
+server = _Registrar()
 
 _client: VtopClient | None = None
 _lock = threading.Lock()
@@ -140,10 +142,9 @@ def _reset_client() -> None:
             _client = None
 
 
-def _as_tool_error(error: VtopError) -> ToolError:
-    """ToolError is the one exception whose message the model actually reads."""
-    message = f"{error} {('— ' + error.hint) if error.hint else ''}".strip()
-    return ToolError(message)
+def _as_tool_error(error: VtopError) -> RuntimeError:
+    """A plain exception: mcp_stdio reports its text as the tool error."""
+    return RuntimeError(f"{error} {('— ' + error.hint) if error.hint else ''}".strip())
 
 
 def _call(operation):
@@ -496,10 +497,46 @@ def proctor_message() -> dict:
     return _call(operation)
 
 
-def main() -> None:
+def _keepalive_seconds() -> float:
+    raw = os.environ.get("VTOP_KEEPALIVE_SECONDS")
+    if raw is None:
+        return DEFAULT_INTERVAL
     try:
-        server.run(transport="stdio")
+        return float(raw)
+    except ValueError:
+        logging.getLogger("vtop.keepalive").warning(
+            "VTOP_KEEPALIVE_SECONDS is not a number; using %s", DEFAULT_INTERVAL
+        )
+        return DEFAULT_INTERVAL
+
+
+def _start_keepalive() -> KeepAlive | None:
+    """Hold the session open while the server runs, including across re-logins."""
+    seconds = _keepalive_seconds()
+    if seconds < 30:
+        return None
+    keeper = KeepAlive(
+        _client_or_raise,
+        interval=seconds,
+        on_event=lambda message: logging.getLogger("vtop.keepalive").info("%s", message),
+        on_expired=_reset_client,
+        resume_on_expiry=True,
+    )
+    return keeper.start_background()
+
+
+def main() -> None:
+    keeper = _start_keepalive()
+    try:
+        StdioServer(
+            name="vtop",
+            version=__version__,
+            tools=server.tools,
+            instructions=INSTRUCTIONS,
+        ).serve()
     finally:
+        if keeper is not None:
+            keeper.stop()
         _reset_client()
 
 
