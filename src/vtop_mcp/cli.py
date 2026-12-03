@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import os
 import json
 import logging
 import sys
@@ -18,13 +19,16 @@ from datetime import datetime
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
+from . import browser_login
 from . import endpoints as ep
 from . import menu
+from . import __version__
 from .client import VtopClient
 from .endpoints import DASHBOARD_ENDPOINTS
-from .errors import VtopError
+from .errors import ConfigError, VtopError
 from .parsers import (
     overall_attendance,
     parse_assignments,
@@ -75,13 +79,13 @@ def _load_client(args: argparse.Namespace) -> VtopClient:
     """Build a client bound to the saved session."""
     session_path = Path(args.session).expanduser() if getattr(args, "session", None) else None
     session = Session.load(session_path)
-    return VtopClient(session=session)
+    return VtopClient(session=session, base_url=session.base_url)
 
 
 def _die(error: VtopError) -> int:
-    error_console.print(f"[bold red]✗[/] {error}")
+    error_console.print(f"[bold red]✗[/] {escape(str(error))}")
     if error.hint:
-        error_console.print(f"  [dim]{error.hint}[/]")
+        error_console.print(f"  [dim]{escape(error.hint)}[/]")
     return 1
 
 
@@ -97,12 +101,16 @@ def _attendance_style(value: float | None) -> str:
 
 # --------------------------------------------------------------------------- commands
 def cmd_login(args: argparse.Namespace) -> int:
+    if args.browser:
+        return _login_with_browser(args)
+
     raw_cookie = args.cookie
     if raw_cookie == "-":
         raw_cookie = sys.stdin.read().strip()
     if not raw_cookie:
         console.print(
             "\n[bold]Log in once in your browser, then hand the session to this tool.[/]\n"
+            "  [dim]Easier: `vtop login --browser` opens a browser and does this for you.[/]\n"
             "  1. Open [cyan]https://vtop.vit.ac.in/vtop/login[/] and log in normally.\n"
             "  2. Open DevTools → [bold]Application[/] → [bold]Cookies[/] → "
             "[cyan]https://vtop.vit.ac.in[/].\n"
@@ -119,24 +127,93 @@ def cmd_login(args: argparse.Namespace) -> int:
     except VtopError as error:
         return _die(error)
 
-    session_path = Path(args.session).expanduser() if args.session else None
-    client = VtopClient()
+    base_url = args.base_url or os.environ.get("VTOP_BASE_URL") or "https://vtop.vit.ac.in"
+    return _save_session(args, cookies, args.url, base_url)
+
+
+def _login_with_browser(args: argparse.Namespace) -> int:
+    base_url = args.base_url or os.environ.get("VTOP_BASE_URL") or "https://vtop.vit.ac.in"
+    if not browser_login.available():
+        return _die(
+            ConfigError(
+                "Browser login needs Playwright, which is not installed.",
+                hint='Install it with: pip install "vtop-mcp[browser]" '
+                "&& playwright install chromium — or run `vtop login` and paste a JSESSIONID.",
+            )
+        )
     try:
-        session = client.authenticate(cookies, landing_url=args.url)
+        cookies, landing = browser_login.harvest(
+            base_url,
+            timeout=args.timeout,
+            headless=args.headless,
+            notify=lambda message: console.print(f"[dim]{message}[/]"),
+        )
     except VtopError as error:
-        client.close()
+        return _die(error)
+
+    console.print("[green]✓[/] Login detected — verifying the session…")
+    return _save_session(args, cookies, landing, base_url)
+
+
+def _save_session(args: argparse.Namespace, cookies, landing, base_url: str) -> int:
+    session_path = Path(args.session).expanduser() if args.session else None
+    client = VtopClient(base_url=base_url)
+    try:
+        session = client.authenticate(cookies, landing_url=landing)
+    except VtopError as error:
         return _die(error)
     finally:
         client.close()
 
+    session.base_url = base_url
     saved = session.save(session_path)
     console.print(
         f"[bold green]✓[/] Session captured and saved to [cyan]{saved}[/]\n"
         f"  authorizedID [dim]{mask(session.authorized_id)}[/] · "
         f"csrf [dim]{mask(session.csrf)}[/]\n"
         f"  [dim]VTOP sessions are short-lived; when `vtop status` says expired, "
-        f"repeat `vtop login`.[/]"
+        f"run `vtop login --browser` again.[/]"
     )
+    return 0
+
+
+def cmd_mcp_config(args: argparse.Namespace) -> int:
+    """Print the exact MCP client config for this installation."""
+    command = sys.executable
+    if args.client == "dsh":
+        error_console.print(
+            "[dim]Save as dsh/dsh-vtop-mcp/cordis.patch.yml, then install the bundle:[/]"
+        )
+        print(
+            "- insert:\n"
+            "    - id: mcp-vtop\n"
+            "      name: '@deepseek-ai/dsh-mcp-client'\n"
+            "      config:\n"
+            "        serverName: vtop\n"
+            "        transport: stdio\n"
+            f"        command: {command}\n"
+            "        args: ['-m', 'vtop_mcp.mcp_server']\n"
+            "        toolCallTimeoutMs: 60000"
+        )
+        return 0
+
+    config = {
+        "mcpServers": {
+            "vtop": {
+                "command": command,
+                "args": ["-m", "vtop_mcp.mcp_server"],
+            }
+        }
+    }
+    # stdout stays pure JSON so it can be piped straight into a config file.
+    print(json.dumps(config, indent=2))
+    if args.client == "claude":
+        error_console.print(
+            "[dim]Paste into claude_desktop_config.json "
+            "(macOS: ~/Library/Application Support/Claude/, Windows: %APPDATA%\\Claude\\)[/]"
+        )
+    elif args.client == "cursor":
+        error_console.print("[dim]Paste into .cursor/mcp.json (project) or ~/.cursor/mcp.json[/]")
     return 0
 
 
@@ -186,6 +263,16 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         if challenge.sitekey:
             console.print(f"    [dim]reCAPTCHA sitekey {challenge.sitekey}[/]")
 
+    if browser_login.available():
+        console.print("  [green]✓[/] browser login available")
+    else:
+        console.print("  [yellow]·[/] browser login unavailable (Playwright not installed)")
+        console.print(
+            '    [dim]pip install "vtop-mcp\\[browser]" && playwright install chromium[/]\n'
+            "    [dim]or use `vtop login` to paste a JSESSIONID instead[/]"
+        )
+    console.print(f"    [dim]session file: {Path(args.session).expanduser() if args.session else default_session_path()}[/]")
+
     session_path = Path(args.session).expanduser() if args.session else default_session_path()
     if session_path.exists():
         try:
@@ -202,8 +289,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         console.print(f"  [yellow]·[/] no saved session at [dim]{session_path}[/]")
 
     console.print(
-        "\n[dim]If the challenge is reCAPTCHA, a scripted login is impossible by design —\n"
-        "log in through the browser and use `vtop login` with the resulting cookie.[/]"
+        "\n[dim]A scripted login is impossible by design when the challenge is reCAPTCHA.\n"
+        "`vtop login --browser` opens a browser, you log in, and the session is saved.[/]"
     )
     return 0 if challenge is None or challenge.reachable else 1
 
@@ -635,7 +722,7 @@ def cmd_screen(args: argparse.Namespace) -> int:
         table.add_column(style="dim", overflow="fold")
         table.add_column(overflow="fold")
         for key, value in list(screen.details.items())[: args.limit]:
-            table.add_row(key, value)
+            table.add_row(escape(key), escape(value))
         console.print(table)
 
     for index, view in enumerate(screen.tables):
@@ -646,7 +733,7 @@ def cmd_screen(args: argparse.Namespace) -> int:
         for header in headers:
             table.add_column(header[:40], overflow="fold")
         for row in view.rows[: args.limit]:
-            padded = list(row) + [""] * (len(headers) - len(row))
+            padded = [escape(cell) for cell in row] + [""] * (len(headers) - len(row))
             table.add_row(*padded[: len(headers)])
         console.print(table)
         if view.truncated or len(view.rows) > args.limit:
@@ -1024,14 +1111,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--session", help="path to the session file (default: XDG state dir)")
     parser.add_argument("-v", "--verbose", action="store_true", help="log HTTP traffic")
-    parser.add_argument("--version", action="version", version="vtop-mcp 0.1.0")
+    parser.add_argument("--version", action="version", version=f"vtop-mcp {__version__}")
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    login = sub.add_parser("login", help="capture a browser session")
+    login = sub.add_parser("login", help="connect this tool to your VTOP account")
+    login.add_argument("--browser", action="store_true",
+                       help="open a browser, log in there, and capture the session automatically")
+    login.add_argument("--headless", action="store_true", help="run the login browser headless")
+    login.add_argument("--timeout", type=float, default=300.0, help="seconds to wait for the login")
     login.add_argument("--cookie", help="Cookie header value, a bare JSESSIONID, or '-' for stdin")
     login.add_argument("--url", help="the authenticated URL you landed on (fallback token source)")
+    login.add_argument("--base-url", help="campus origin (default https://vtop.vit.ac.in)")
     login.set_defaults(func=cmd_login)
+
+    mcp = sub.add_parser("mcp-config", help="print MCP client config for this installation")
+    mcp.add_argument("--client", choices=("claude", "cursor", "dsh", "generic"), default="generic")
+    mcp.set_defaults(func=cmd_mcp_config)
 
     status = sub.add_parser("status", help="check whether the saved session still works")
     status.set_defaults(func=cmd_status)

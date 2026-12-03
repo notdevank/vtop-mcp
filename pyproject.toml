@@ -1,18 +1,40 @@
 [project]
 name = "vtop-mcp"
-version = "0.1.0"
-description = "A local, read-only bridge to VIT VTOP (vtop.vit.ac.in)"
+version = "1.0.0"
+description = "Read-only MCP server and CLI for VIT VTOP — attendance, timetable, marks, exams, fees."
 readme = "README.md"
 requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Devank Gupta" }]
+keywords = ["vtop", "vit", "mcp", "model-context-protocol", "student", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education",
+    "Topic :: Utilities",
+]
 dependencies = [
-    "mcp>=2.0",
     "httpx>=0.28",
     "lxml>=5.2",
     "rich>=13.7",
+    "mcp>=2.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8.0", "playwright>=1.45"]
+
+[project.urls]
+Homepage = "https://github.com/devank2k6/vtop-mcp"
+Repository = "https://github.com/devank2k6/vtop-mcp"
+Issues = "https://github.com/devank2k6/vtop-mcp/issues"
 
 [project.scripts]
 vtop = "vtop_mcp.cli:main"

@@ -22,13 +22,13 @@ class VtopError(Exception):
 class SessionMissing(VtopError):
     """No saved VTOP session on this machine."""
 
-    default_hint = "Run `vtop login` and paste your browser's JSESSIONID cookie."
+    default_hint = "Run `vtop login --browser` — it opens a browser, you log in, and it saves the session."
 
 
 class SessionExpired(VtopError):
     """VTOP rejected the saved session (it expired, or you logged in elsewhere)."""
 
-    default_hint = "Run `vtop login` again to capture a fresh browser session."
+    default_hint = "Run `vtop login --browser` again to capture a fresh session."
 
 
 class LoginRejected(VtopError):

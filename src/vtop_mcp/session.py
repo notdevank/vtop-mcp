@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import stat
 import time
 from dataclasses import dataclass, field
@@ -26,14 +27,21 @@ from .errors import ConfigError
 
 SESSION_VERSION = 1
 DEFAULT_DOMAIN = "vtop.vit.ac.in"
+DEFAULT_DOMAIN_BASE = "https://vtop.vit.ac.in"
 
 
 def state_dir() -> Path:
+    """Where the session lives, following each platform's convention."""
     override = os.environ.get("VTOP_STATE_DIR")
     if override:
         return Path(override).expanduser()
-    xdg_state = os.environ.get("XDG_STATE_HOME") or "~/.local/state"
-    return Path(xdg_state).expanduser() / "vtop-mcp"
+    if os.name == "nt":  # pragma: no cover - exercised on Windows only
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    elif sys.platform == "darwin":  # pragma: no cover - exercised on macOS only
+        base = str(Path.home() / "Library" / "Application Support")
+    else:
+        base = os.environ.get("XDG_STATE_HOME") or "~/.local/state"
+    return Path(base).expanduser() / "vtop-mcp"
 
 
 def default_session_path() -> Path:
@@ -55,6 +63,7 @@ class Session:
     cookies: list[Cookie] = field(default_factory=list)
     created_at: float = field(default_factory=time.time)
     username: str | None = None
+    base_url: str = DEFAULT_DOMAIN_BASE
 
     @property
     def age_seconds(self) -> float:
@@ -75,6 +84,7 @@ class Session:
             "version": SESSION_VERSION,
             "created_at": self.created_at,
             "username": self.username,
+            "base_url": self.base_url,
             "csrf": self.csrf,
             "authorized_id": self.authorized_id,
             "cookies": [
@@ -101,6 +111,7 @@ class Session:
                 cookies=cookies,
                 created_at=float(payload.get("created_at") or time.time()),
                 username=payload.get("username"),
+                base_url=payload.get("base_url") or DEFAULT_DOMAIN_BASE,
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ConfigError(

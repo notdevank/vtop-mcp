@@ -17,6 +17,7 @@ import threading
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from . import __version__
 from . import endpoints as ep
 from . import menu as vtop_menu
 from .client import VtopClient
@@ -59,7 +60,7 @@ logging.basicConfig(
 server = MCPServer(
     name="vtop",
     title="VIT VTOP",
-    version="0.1.0",
+    version=__version__,
     instructions=(
         "Read-only access to the student's own VIT VTOP account. Data covers the "
         "current semester: CGPA and credits, courses with attendance, upcoming "

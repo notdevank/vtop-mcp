@@ -5,3 +5,6 @@ __pycache__/
 captures/
 *.session.json
 .env
+
+dist/
+build/
