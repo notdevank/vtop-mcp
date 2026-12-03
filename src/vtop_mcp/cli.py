@@ -23,7 +23,16 @@ from . import endpoints as ep
 from .client import VtopClient
 from .endpoints import DASHBOARD_ENDPOINTS
 from .errors import VtopError
-from .parsers import overall_attendance, parse_cgpa, parse_courses, under_threshold
+from .parsers import (
+    overall_attendance,
+    parse_assignments,
+    parse_cgpa,
+    parse_courses,
+    parse_events,
+    parse_feedbacks,
+    under_threshold,
+)
+from .parsers.html import document, text as flatten
 from .portal import describe, discover_login_challenge
 from .session import Session, default_session_path
 from .tokens import mask
@@ -221,7 +230,8 @@ def cmd_capture(args: argparse.Namespace) -> int:
                 continue
             path = destination / f"{endpoint.name}.html"
             path.write_text(body, encoding="utf-8")
-            table.add_row(endpoint.name, str(len(body)), "[green]ok[/]")
+            note = "[dim]empty (ok)[/]" if not body.strip() and endpoint.allow_empty else "[green]ok[/]"
+            table.add_row(endpoint.name, str(len(body)), note)
     finally:
         client.close()
 
@@ -355,6 +365,107 @@ def cmd_attendance(args: argparse.Namespace) -> int:
     return cmd_courses(args)
 
 
+
+def _fetch_body(args: argparse.Namespace, endpoint) -> str:
+    """Load the session, fetch one endpoint, always close the client."""
+    client = _load_client(args)
+    try:
+        return client.fetch(endpoint)
+    finally:
+        client.close()
+
+
+def cmd_assignments(args: argparse.Namespace) -> int:
+    try:
+        rows = parse_assignments(_fetch_body(args, ep.ASSIGNMENTS))
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump([row.to_dict() for row in rows], sys.stdout, indent=2)
+        print()
+        return 0
+    if not rows:
+        console.print("[green]✓[/] Nothing due right now.")
+        return 0
+
+    table = Table(title="Upcoming digital assignments", header_style="bold")
+    table.add_column("course", overflow="fold")
+    table.add_column("title", overflow="fold")
+    table.add_column("last date")
+    for row in rows:
+        table.add_row(row.course, row.title, row.last_date or "—")
+    console.print(table)
+    return 0
+
+
+def cmd_events(args: argparse.Namespace) -> int:
+    try:
+        rows = parse_events(_fetch_body(args, ep.EVENTS))
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump([row.to_dict() for row in rows], sys.stdout, indent=2)
+        print()
+        return 0
+    if not rows:
+        console.print("[dim]No scheduled events.[/]")
+        return 0
+
+    table = Table(title="Scheduled events", header_style="bold")
+    table.add_column("when")
+    table.add_column("title", overflow="fold")
+    table.add_column("category", style="dim")
+    table.add_column("organizer", style="dim", overflow="fold")
+    for row in rows:
+        table.add_row(row.when, row.title, row.category or "—", row.organizer or "—")
+    console.print(table)
+    return 0
+
+
+def cmd_feedback(args: argparse.Namespace) -> int:
+    try:
+        rows = parse_feedbacks(_fetch_body(args, ep.FEEDBACKS))
+    except VtopError as error:
+        return _die(error)
+
+    if args.json:
+        json.dump([row.to_dict() for row in rows], sys.stdout, indent=2)
+        print()
+        return 0
+    if not rows:
+        console.print("[dim]No feedback entries.[/]")
+        return 0
+
+    table = Table(title="Feedback", header_style="bold")
+    table.add_column("feedback", overflow="fold")
+    table.add_column("category", style="dim")
+    table.add_column("status")
+    for row in rows:
+        style = "yellow" if row.pending else "green"
+        table.add_row(row.title, row.category or "—", f"[{style}]{row.status or '—'}[/]")
+    console.print(table)
+    pending = sum(1 for row in rows if row.pending)
+    if pending:
+        console.print(f"  [yellow]{pending}[/] still to complete")
+    return 0
+
+
+def cmd_proctor(args: argparse.Namespace) -> int:
+    try:
+        body = _fetch_body(args, ep.PROCTOR_MESSAGE)
+    except VtopError as error:
+        return _die(error)
+
+    message = flatten(document(body)) if body.strip() else ""
+    if not message:
+        console.print("[dim]No proctor message right now.[/]")
+        return 0
+    console.print(message)
+    return 0
+
+
 # --------------------------------------------------------------------------- parser
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -406,6 +517,21 @@ def build_parser() -> argparse.ArgumentParser:
     attendance = sub.add_parser("attendance", help="attendance only, flagged")
     attendance.add_argument("--json", action="store_true")
     attendance.set_defaults(func=cmd_attendance)
+
+    assignments = sub.add_parser("assignments", help="upcoming digital assignments")
+    assignments.add_argument("--json", action="store_true")
+    assignments.set_defaults(func=cmd_assignments)
+
+    events = sub.add_parser("events", help="scheduled events")
+    events.add_argument("--json", action="store_true")
+    events.set_defaults(func=cmd_events)
+
+    feedback = sub.add_parser("feedback", help="recent feedback forms and their status")
+    feedback.add_argument("--json", action="store_true")
+    feedback.set_defaults(func=cmd_feedback)
+
+    proctor = sub.add_parser("proctor", help="dashboard proctor message")
+    proctor.set_defaults(func=cmd_proctor)
 
     return parser
 

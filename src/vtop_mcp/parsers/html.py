@@ -1,21 +1,31 @@
 """HTML helpers shared by every parser.
 
 VTOP's fragments are nested cards and tables with no ids and generated class
-names, so parsing is written against *shape* (a table's rows, a list's
-label/value pairs) rather than against selectors that will rot. Every helper is
-total: it returns empty/None instead of raising. The parser that owns a shape
-decides when "nothing found" is a failure.
+names, so parsing is written against *shape* — a table's header row, a card's
+title span — rather than against selectors that will rot next semester.
+
+Two lessons from the first real capture are baked in here:
+
+* Most data tables start with a ``#`` index column rendered as
+  ``<th scope="row">``, so a row's cells are a mix of ``th`` and ``td``. The
+  :class:`Table` type carries the header row and lets parsers address columns
+  *by name* instead of by position.
+* VTOP joins adjacent spans with no whitespace (``BMEE210L- Mechatronics``),
+  so naive text concatenation loses the boundary. Header-driven parsing keeps
+  that from mattering for the columns we care about.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 from typing import Iterable
 
 from lxml import html as lxml_html
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_TRAILING_NUMBER_RE = re.compile(r"^(.*?)\s*(-?\d+(?:\.\d+)?)$")
 
 
 def document(markup: str) -> lxml_html.HtmlElement:
@@ -39,30 +49,97 @@ def number(raw: str) -> float | None:
         return None
     try:
         return float(match.group(0))
-    except ValueError:  # pragma: no cover - regex guarantees a number
+    except ValueError:  # pragma: no cover - the regex guarantees a number
         return None
 
 
-def tables(root: lxml_html.HtmlElement) -> list[list[list[str]]]:
-    """Every table as ``rows -> cells -> text``, skipping empty tables."""
-    collected: list[list[list[str]]] = []
-    for table in root.xpath("//table"):
-        rows: list[list[str]] = []
-        for row in table.xpath(".//tr"):
-            cells = [text(cell) for cell in row.xpath("./td|./th")]
-            if any(cells):
-                rows.append(cells)
-        if rows:
-            collected.append(rows)
+def split_label_value(raw: str) -> tuple[str, str]:
+    """Split ``"Label : value"`` on the last colon (labels may contain colons).
+
+    Falls back to "split before the trailing number" because VTOP renders some
+    rows as two spans with no colon between them at all
+    (``"Non-graded Core Requirement"`` + ``"9.0"``).
+    """
+    if ":" in raw:
+        label, _, value = raw.rpartition(":")
+        return label.strip(), value.strip()
+    match = _TRAILING_NUMBER_RE.match(raw.strip())
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    return raw.strip(), ""
+
+
+@dataclass(slots=True)
+class Table:
+    """One ``<table>``: an optional header row and the data rows under it."""
+
+    headers: list[str] = field(default_factory=list)
+    rows: list[list[str]] = field(default_factory=list)
+
+    def column(self, *needles: str) -> int | None:
+        """Index of the first header containing any needle (case-insensitive)."""
+        for index, header in enumerate(self.headers):
+            lowered = header.lower()
+            if any(needle in lowered for needle in needles):
+                return index
+        return None
+
+    @staticmethod
+    def cell(row: list[str], index: int | None) -> str:
+        if index is None or index < 0 or index >= len(row):
+            return ""
+        return row[index]
+
+    def value(self, row: list[str], *needles: str) -> str:
+        return self.cell(row, self.column(*needles))
+
+    @property
+    def usable(self) -> bool:
+        return bool(self.rows)
+
+
+def _row_cells(row) -> tuple[list[str], bool]:
+    cells = row.xpath("./td|./th")
+    values = [text(cell) for cell in cells]
+    all_headers = bool(cells) and all(cell.tag == "th" for cell in cells)
+    return values, all_headers
+
+
+def parse_tables(root: lxml_html.HtmlElement) -> list[Table]:
+    """Every table in the tree, with its header row lifted out."""
+    collected: list[Table] = []
+    for node in root.xpath("//table"):
+        table = Table()
+        seen_header = False
+        for row in node.xpath(".//tr"):
+            values, all_headers = _row_cells(row)
+            if not any(values):
+                continue
+            if not seen_header and all_headers and len(values) >= 2:
+                table.headers = values
+                seen_header = True
+                continue
+            table.rows.append(values)
+        if table.rows or table.headers:
+            collected.append(table)
     return collected
 
 
-def first_table(root: lxml_html.HtmlElement) -> list[list[str]]:
-    """The first table with at least two rows (headers + data), else ``[]``."""
-    for rows in tables(root):
-        if len(rows) >= 2:
-            return rows
-    return []
+def data_table(root: lxml_html.HtmlElement, *needles: str) -> Table | None:
+    """First table whose headers mention a needle, even when it has no rows.
+
+    An empty table with the right headers is a *legitimate empty result* (VTOP
+    renders "no upcoming assignments" as a header row with an empty tbody), so
+    it is returned rather than skipped.
+    """
+    for table in parse_tables(root):
+        if needles:
+            if table.column(*needles) is None:
+                continue
+            return table
+        if table.rows:
+            return table
+    return None
 
 
 def list_items(root: lxml_html.HtmlElement, class_hint: str = "list-group-item") -> list[str]:
@@ -73,24 +150,19 @@ def list_items(root: lxml_html.HtmlElement, class_hint: str = "list-group-item")
     return [value for value in (text(node) for node in nodes) if value]
 
 
-def split_label_value(raw: str) -> tuple[str, str]:
-    """Split ``"Label : value"`` on the last colon (labels may contain colons)."""
-    if ":" not in raw:
-        return raw.strip(), ""
-    label, _, value = raw.rpartition(":")
-    return label.strip(), value.strip()
-
-
-def pick(row: Iterable[str], index: int) -> str:
-    values = list(row)
-    return values[index] if index < len(values) else ""
-
-
 def badge_text(root: lxml_html.HtmlElement, pattern: str) -> str | None:
-    """Find a short element (span/badge) whose text matches ``pattern``."""
+    """Find a short element whose text matches ``pattern`` (semester badges)."""
     regex = re.compile(pattern, re.IGNORECASE)
     for node in root.xpath("//span|//div[contains(@class,'badge')]"):
         candidate = text(node)
         if candidate and len(candidate) <= 40 and regex.search(candidate):
             return candidate
     return None
+
+
+def strip_index_cell(row: Iterable[str]) -> list[str]:
+    """Drop a leading ``#`` cell (``"1"``, ``"2"``…) when positional parsing is needed."""
+    cells = list(row)
+    if len(cells) > 2 and cells[0].strip().rstrip(".").isdigit():
+        return cells[1:]
+    return cells

@@ -346,6 +346,8 @@ class VtopClient:
         if looks_like_login_page(body) and len(body) < 80_000:
             raise SessionExpired(f"{endpoint.name} returned the login page.")
         if not body.strip():
+            if endpoint.allow_empty:
+                return ""
             raise UnexpectedResponse(
                 f"{endpoint.name} returned an empty body.",
                 hint="The session may be half-alive; run `vtop status`.",

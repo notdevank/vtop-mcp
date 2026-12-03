@@ -1,45 +1,61 @@
 """CGPA / credits parser.
 
-The dashboard answers with a ``<ul>`` whose items read ``"Label : value"`` —
-for example ``Total Credits Required : 162``, ``Earned Credits : 47.0``,
-``Current CGPA : 8.72``. Labels are matched case-insensitively and by
-substring, so an extra row (or a reworded one) does not break the parse.
+Real shape (captured 2026-12-03): a ``<ul class="list-group">`` where each item
+is two spans — a label (``"Current CGPA :"``) and a value (``"7.81"``) — plus a
+one-row table carrying the placement-eligibility remark. One row
+(``Non-graded Core Requirement``) has no colon at all, which is why the
+label/value split has a numeric fallback.
 """
 
 from __future__ import annotations
 
 from ..errors import ParseFailed
 from ..models import Cgpa
-from .html import document, list_items, number, split_label_value, text
+from .html import document, list_items, number, parse_tables, split_label_value, text
 
 
 def parse_cgpa(markup: str) -> Cgpa:
     root = document(markup)
     rows = list_items(root)
-    if not rows and not root.xpath("//ul"):
+    if not rows and not root.xpath("//ul|//table"):
         raise ParseFailed(
-            "The CGPA response had neither a list nor any text to read.",
+            "The CGPA response had no list and no table to read.",
             hint="Run `vtop capture --endpoint cgpa_credits` and inspect the file.",
         )
 
     result = Cgpa()
     for row in rows:
         label, value = split_label_value(row)
-        if not value:
+        if not value and not label:
             continue
+        if value:
+            result.raw.append((label, value))
         lowered = label.lower()
-        result.raw.append((label, value))
-        if "cgpa" in lowered and result.current_cgpa is None:
+        if "cgpa" in lowered:
             result.current_cgpa = number(value)
         elif "earned" in lowered and "credit" in lowered:
             result.earned_credits = number(value)
+        elif "non-graded" in lowered or "non graded" in lowered:
+            result.non_graded_credits = number(value)
         elif "required" in lowered and "credit" in lowered:
             result.credits_required = number(value)
 
+    # The placement remark is a headerless two-cell table ("Placement
+    # Eligibility" | "Lagging behind…"), so it is found by content, not headers.
+    for table in parse_tables(root):
+        for row in table.rows:
+            if len(row) >= 2 and any(
+                needle in row[0].lower() for needle in ("eligibility", "placement")
+            ):
+                result.placement_note = row[1].strip()
+                break
+        if result.placement_note:
+            break
+
     if result.current_cgpa is None and result.earned_credits is None:
-        plain = text(root)
         raise ParseFailed(
             "The CGPA response contained no recognisable label/value rows.",
-            hint=f"Raw text began with: {plain[:160]!r}. Run `vtop capture --endpoint cgpa_credits`.",
+            hint=f"Raw text began with: {text(root)[:160]!r}. "
+            "Run `vtop capture --endpoint cgpa_credits`.",
         )
     return result

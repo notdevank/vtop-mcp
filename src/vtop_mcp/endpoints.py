@@ -22,6 +22,7 @@ class Endpoint:
     method: str = "POST"
     kind: str = "dashboard"
     description: str = ""
+    allow_empty: bool = False
 
 
 # --- session / navigation ---------------------------------------------------
@@ -70,6 +71,7 @@ PROCTOR_MESSAGE = Endpoint(
     name="proctor_message",
     path="/vtop/get/dashboard/proctor/message",
     description="Proctor message shown on the dashboard.",
+    allow_empty=True,
 )
 
 

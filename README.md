@@ -11,6 +11,7 @@ vtop login      capture the browser session (one paste)
 vtop status     is that session still alive?
 vtop courses    current-semester courses + attendance
 vtop cgpa       CGPA and credits
+vtop events     scheduled events, with dates and organizers
 vtop capture    dump raw HTML so parsers can be written/revised
 ```
 
@@ -87,6 +88,10 @@ $ vtop status
 | `vtop courses [--json] [--attendance]` | Courses + attendance table |
 | `vtop attendance [--json]` | Attendance, flagged under 75 % |
 | `vtop cgpa [--json]` | CGPA, earned credits, credits required |
+| `vtop assignments [--json]` | Upcoming digital assignments |
+| `vtop events [--json]` | Scheduled events with dates and organizers |
+| `vtop feedback [--json]` | Recent feedback forms, pending ones flagged |
+| `vtop proctor` | Proctor message, if there is one |
 
 ## Layout
 
@@ -122,10 +127,28 @@ Two invariants worth keeping:
 
 ## Status
 
-Working: login, status, doctor, capture, fetch, cgpa, courses, attendance.
+Working and verified against a live account: login, status, doctor, capture,
+fetch, cgpa, courses, attendance, assignments, events, feedback, proctor.
 
 Not yet: timetable, marks/CAT, grade history, exam schedule, semester
 selection — these need a `semesterSubId` and the corresponding page endpoints.
 `vtop capture` is the way those get added: dump first, parse second.
+
+### The parsers are pinned to real markup
+
+`tests/fixtures/real_*.html` are verbatim responses from the portal
+(captured 2026-12-03), and the parser tests assert against them — including the
+quirks that break naive scraping:
+
+- data tables start with a `#` column rendered as `<th scope="row">`, so a row
+  mixes `th` and `td` and positional indexing shifts every value by one;
+  columns are resolved **by header name** instead;
+- adjacent spans are concatenated with no whitespace (`BMEE210L- Mech…`,
+  `Non-graded Core Requirement` + `9.0`), so numbers are split off by regex;
+- "nothing due" is a header row with an **empty tbody**, not an empty response;
+- semester labels include `WINSEM`, not just `FALL`/`WINTER`/`SUMMER`.
+
+When VTOP changes, re-run `vtop capture`, update the fixture, and the failing
+test names the parser that needs work.
 
 Unofficial. Not affiliated with VIT.
